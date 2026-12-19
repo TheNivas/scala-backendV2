@@ -5,7 +5,7 @@ Implemented. Compose runtime pending Docker Engine. See external M01 commit reco
 Create Play/sbt project, application.conf, routes, Guice, .env.example, .gitignore, Docker Compose PostgreSQL/Redis/Keycloak, health and readiness endpoints, graceful shutdown. Separate dev/prod configuration. Validate compose and compile/start.
 
 ## M02 — Persistence
-Pending
+compile, Test:compile and test passed with 3 tests including real PostgreSQL 16.6 via Zonky. Down migration untested.
 Implement UUID user model, typed repository contracts, Slick tables/DAO, HikariCP, reversible Evolutions, normalized email and unique index, UTC timestamps, transactions, pagination, foreign keys and readiness SELECT 1. Migrations controlled once per deployment, not every replica. Test against real PostgreSQL, not H2.
 
 ## M03 — API authentication
@@ -51,3 +51,5 @@ GitHub Actions PR/push CI: pinned actions, minimal permissions, Java/sbt cache, 
 ## M13 — Deployment
 Pending
 Multi-stage non-root Dockerfile, minimal runtime, configurable JVM memory, health checks and graceful shutdown. Compose application/PostgreSQL/Redis/Keycloak/Prometheus/Grafana/optional OTel collector. Persistent volumes, restricted ports, secrets, migration job, backup/restore. Stop claiming jobs during shutdown; finish or safely relinquish leases. Kubernetes example Deployment/Service/ConfigMap/Secret refs/probes/resources/HPA/PDB/NetworkPolicy/migration Job; do not claim tested unless tested.
+
+Previous checkpoint 1a260cb. M02 recorded in sibling .commit file.

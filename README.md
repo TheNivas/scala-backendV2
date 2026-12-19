@@ -17,3 +17,6 @@ curl -i http://localhost:9000/ready
 Use -Dconfig.resource=production.conf with PLAY_SECRET_KEY and APP_HOST outside development. Play manages coordinated shutdown on TERM.
 
 Build with Scala 2.13.16, Play 2.9.7 and Akka 2.6.21. See [version selection](docs/adr/001-runtime.md).
+
+## M02
+PostgreSQL 16 uses Play Slick 5.4.0 with HikariCP and PostgreSQL JDBC 42.7.7. Run MIGRATE=true sbt run once on a trusted development host, then stop and restart without MIGRATE. Keep migrations off on replicas. Set DATABASE_URL, DATABASE_USER and DATABASE_PASSWORD to override local settings. Readiness runs SELECT 1.

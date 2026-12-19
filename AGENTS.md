@@ -2,3 +2,5 @@
 Read IMPLEMENTATION_PLAN.md and README.recovered.md before making changes. The recovered README is historical design evidence, not proof of implementation. Inspect actual files and Git history. Reconstruct missing milestones from M01 onward; do not assume M01–M07 exist. Work sequentially, run tests, document actual results and commit each coherent milestone. Continue automatically while feasible. Never fabricate commits, tests or benchmarks. Preserve unrelated changes. Never push or deploy without authorization. Keep secrets out of Git. Maintain README.md and docs/milestones.md. Use idiomatic Scala 2.13, nonblocking Futures, typed domain errors, immutable messages and bounded concurrency. No Await in application code, unsafe Option.get or blocking on actor dispatchers.
 
 Resume from git log and docs/milestones.md. If README.recovered.md is absent in an export, consult docs/repository-audit.md and IMPLEMENTATION_PLAN.md. Export reviewed commits with scripts/snapshot.sh MNN after each milestone.
+
+M02 — compile, Test:compile and test passed with 3 tests including real PostgreSQL 16.6 via Zonky. Down migration untested.

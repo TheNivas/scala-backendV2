@@ -8,3 +8,9 @@ libraryDependencies ++= Seq(guice, ws,
   "org.scalatest" %% "scalatest" % "3.2.19" % Test)
 libraryDependencies += "com.typesafe.play" %% "play-test" % "2.9.7" % Test
 Test / parallelExecution := false
+libraryDependencies ++= Seq(
+  "com.typesafe.play" %% "play-slick" % "5.4.0",
+  "com.typesafe.play" %% "play-slick-evolutions" % "5.4.0",
+  "org.postgresql" % "postgresql" % "42.7.7",
+  "io.zonky.test" % "embedded-postgres" % "2.1.0" % Test excludeAll ExclusionRule(organization = "io.zonky.test.postgres"),
+  "io.zonky.test.postgres" % ("embedded-postgres-binaries-" + (if (sys.props("os.name").startsWith("Mac")) "darwin" else "linux") + (if (sys.props("os.arch") == "aarch64") "-arm64v8" else "-amd64")) % "16.6.0" % Test)

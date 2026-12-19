@@ -1,0 +1,9 @@
+import com.google.inject.AbstractModule
+import repositories.UserDao
+
+class Module extends AbstractModule {
+  override def configure(): Unit = {
+    bind(classOf[domain.Users]).to(classOf[UserDao])
+    bind(classOf[domain.Readiness]).to(classOf[UserDao])
+  }
+}
