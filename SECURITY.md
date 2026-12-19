@@ -1,0 +1,2 @@
+# Security review
+Report issues privately to the repository owner. Avoid submitting credentials, access tokens or production records. Use separate high-entropy secrets for Play, JWT, Keycloak and PostgreSQL. Rotate exposed credentials, revoke sessions and refresh families, and review account events. Keep the local Compose network private. Review dependency advisories, Akka licensing and support, migration privileges, proxy trust, TLS, backups and secret rotation before rollout. No production security certification has been performed.

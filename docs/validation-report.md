@@ -16,3 +16,7 @@ M07 — compile, Test:compile and 6 tests passed including Akka TestKit resume. 
 M08 — compile, Test:compile and 6 tests passed including 100000-row import and export, claim race, cancellation, idempotency and stale finalization. Crash recovery and load profiling pending.
 
 M09 — compile, Test:compile and 7 tests passed including closed, open, half-open and recovery transitions.
+
+M10 scoverage 2.3.1 reported 50.84% statement and 33.68% branch coverage with eight passing suites and one Docker-gated cancellation. This is an intermediate measurement. The Testcontainers check requires CONTAINERS=true and Docker. No k6 results were collected.
+
+M10 — Formatting, compile and Test:compile passed. 8 tests passed including lease recovery, 1 Docker suite canceled. Coverage reported separately. Load run pending.

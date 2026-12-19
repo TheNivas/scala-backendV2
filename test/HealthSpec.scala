@@ -7,7 +7,9 @@ class HealthSpec extends AnyFunSuite {
   test("liveness through Play router") {
     val app = new GuiceApplicationBuilder().build()
     running(app) {
-      assert(route(app, FakeRequest(GET, "/health").withHeaders("Host" -> "localhost")).exists(status(_) == OK))
+      assert(
+        route(app, FakeRequest(GET, "/health").withHeaders("Host" -> "localhost")).exists(status(_) == OK)
+      )
     }
   }
 }

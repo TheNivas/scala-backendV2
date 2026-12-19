@@ -37,7 +37,7 @@ compile, Test:compile and 7 tests passed including closed, open, half-open and r
 Dependency-specific Akka CircuitBreaker, explicit timeouts, bulkheads, bounded retries with exponential backoff and jitter, graceful degradation, coordinated shutdown. Retry only transient and idempotent operations; avoid retry multiplication. Future timeout does not cancel underlying work. Test closed/open/half-open and recovery.
 
 ## M10 — Tests
-Pending
+Formatting, compile and Test:compile passed. 8 tests passed including lease recovery, 1 Docker suite canceled. Coverage reported separately. Load run pending.
 ScalaTest unit/domain/security tests; real PostgreSQL/Redis Testcontainers; Keycloak integration; Play HTTP tests; Akka actor/stream tests. Cover token races, authorization, migrations, rate-limit concurrency, job claim/recovery/cancellation, failure paths. Deterministic clocks and fixtures, avoid sleep-based flaky tests. Coverage via compatible scoverage. Gatling or k6 scenarios for authenticated traffic, job submissions, 100k-row import/export; record real p50/p95/p99, throughput, errors, memory and test environment only if measured.
 
 ## M11 — Observability
@@ -67,3 +67,5 @@ Previous checkpoint 32a23d0. M07 recorded in sibling .commit file.
 Previous checkpoint 116bf32. M08 recorded in sibling .commit file.
 
 Previous checkpoint d8bda66. M09 recorded in sibling .commit file.
+
+Previous checkpoint b01d683. M10 recorded in sibling .commit file.

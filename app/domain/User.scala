@@ -4,8 +4,14 @@ import java.time.Instant
 import java.util.UUID
 import scala.concurrent.Future
 
-final case class User(id: UUID, email: String, displayName: String, passwordHash: Option[String],
-                      createdAt: Instant, updatedAt: Instant) {
+final case class User(
+    id: UUID,
+    email: String,
+    displayName: String,
+    passwordHash: Option[String],
+    createdAt: Instant,
+    updatedAt: Instant
+) {
   override def toString = s"User($id)"
 }
 sealed trait UserError

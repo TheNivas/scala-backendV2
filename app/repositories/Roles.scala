@@ -8,22 +8,27 @@ import slick.jdbc.PostgresProfile.api._
 import scala.concurrent.ExecutionContext
 
 @Singleton
-class Roles @Inject()(p:DatabaseConfigProvider)(implicit ec:ExecutionContext) {
+class Roles @Inject() (p: DatabaseConfigProvider)(implicit ec: ExecutionContext) {
   private val db = p.get[PostgresProfile].db
-  private def permissions(id:UUID) = sql"""select permission from user_roles u join role_permissions r using(role)
+  private def permissions(id: UUID) =
+    sql"""select permission from user_roles u join role_permissions r using(role)
      where u.user_id=${id.toString}::uuid""".as[String]
-  def grants(id:UUID) = db.run(permissions(id)).map(_.toSet)
-  def change(actor:UUID,target:UUID,role:String,add:Boolean) = {
+  def grants(id: UUID) = db.run(permissions(id)).map(_.toSet)
+  def change(actor: UUID, target: UUID, role: String, add: Boolean) = {
     val uid = target.toString
     val event = s"actor=$actor grant=$add role=$role"
     db.run((for {
       _ <- sql"select pg_advisory_xact_lock(43781)::text".as[String]
       perms <- permissions(actor)
-      n <- if (!perms.contains("roles.write") || actor == target || !Set("admin","operator","auditor")(role))
-        DBIO.successful(0)
-      else if (add) sqlu"insert into user_roles select id,$role from users where id=$uid::uuid on conflict do nothing"
-      else sqlu"delete from user_roles where user_id=$uid::uuid and role=$role"
-      _ <- if (n == 1) sqlu"insert into account_events(user_id,event) values ($uid::uuid,$event)" else DBIO.successful(0)
+      n <-
+        if (!perms.contains("roles.write") || actor == target || !Set("admin", "operator", "auditor")(role))
+          DBIO.successful(0)
+        else if (add)
+          sqlu"insert into user_roles select id,$role from users where id=$uid::uuid on conflict do nothing"
+        else sqlu"delete from user_roles where user_id=$uid::uuid and role=$role"
+      _ <-
+        if (n == 1) sqlu"insert into account_events(user_id,event) values ($uid::uuid,$event)"
+        else DBIO.successful(0)
     } yield n == 1).transactionally)
   }
 }

@@ -17,3 +17,6 @@ libraryDependencies ++= Seq(
 libraryDependencies ++= Seq("com.nimbusds" % "nimbus-jose-jwt" % "10.11.1", "org.mindrot" % "jbcrypt" % "0.4")
 libraryDependencies += "redis.clients" % "jedis" % "5.2.0"
 libraryDependencies += "com.typesafe.akka" %% "akka-testkit" % "2.6.21" % Test
+libraryDependencies ++= Seq(
+  "org.testcontainers" % "postgresql" % "1.21.3" % Test,
+  "com.typesafe.akka" %% "akka-stream-testkit" % "2.6.21" % Test)

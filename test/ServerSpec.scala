@@ -10,8 +10,10 @@ class ServerSpec extends AnyFunSuite {
     val server = TestServer(0, new GuiceApplicationBuilder().build())
     Helpers.running(server) {
       val port = server.runningHttpPort.getOrElse(fail("No HTTP listener"))
-      val request = HttpRequest.newBuilder(URI.create(s"http://localhost:$port/health"))
-        .timeout(Duration.ofSeconds(5)).build()
+      val request = HttpRequest
+        .newBuilder(URI.create(s"http://localhost:$port/health"))
+        .timeout(Duration.ofSeconds(5))
+        .build()
       val response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
       assert(response.statusCode() == 200)
       assert(response.body().contains("UP"))

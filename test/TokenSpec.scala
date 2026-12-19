@@ -5,8 +5,12 @@ import java.util.UUID
 
 class TokenSpec extends AnyFunSuite {
   test("reject premature, expired and foreign signatures") {
-    def signer = new Tokens(play.api.Configuration("jwt.key" ->
-      java.util.Base64.getEncoder.encodeToString(services.Opaque.fresh().getBytes("UTF-8"))))
+    def signer = new Tokens(
+      play.api.Configuration(
+        "jwt.key" ->
+          java.util.Base64.getEncoder.encodeToString(services.Opaque.fresh().getBytes("UTF-8"))
+      )
+    )
     val t = signer
     val now = Instant.ofEpochSecond(1000000)
     val id = UUID.randomUUID()

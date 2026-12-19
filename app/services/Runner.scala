@@ -8,55 +8,84 @@ import domain.Lease
 import javax.inject._
 import play.api.inject.ApplicationLifecycle
 import repositories.JobsDao
-import scala.concurrent.{ExecutionContext,Future}
+import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration._
-import scala.util.{Success,Failure}
+import scala.util.{Success, Failure}
 import scala.util.control.NonFatal
 
 @Singleton
-class Runner @Inject()(db:JobsDao, workers:Workers, system:ActorSystem,life:ApplicationLifecycle,
-                       config:play.api.Configuration)(implicit ec:ExecutionContext,mat:Materializer) {
+class Runner @Inject() (
+    db: JobsDao,
+    workers: Workers,
+    system: ActorSystem,
+    life: ApplicationLifecycle,
+    config: play.api.Configuration
+)(implicit ec: ExecutionContext, mat: Materializer) {
   private val parallelism = config.get[Int]("jobs.parallelism")
   require(parallelism >= 1 && parallelism <= 8)
   private val shutdown = KillSwitches.shared("shutdown")
-  def rows(ref:String) = Source.unfoldAsync(0L)(n => db.rows(ref,n).map { batch =>
-    Option.when(batch.nonEmpty)((n+batch.size,batch))
-  }).mapConcat(_.toList)
-  private def process(l:Lease):Future[Unit] = {
+  def rows(ref: String) = Source
+    .unfoldAsync(0L)(n =>
+      db.rows(ref, n).map { batch =>
+        Option.when(batch.nonEmpty)((n + batch.size, batch))
+      }
+    )
+    .mapConcat(_.toList)
+  private def process(l: Lease): Future[Unit] = {
     val cancel = KillSwitches.shared(l.id)
-    val timer = system.scheduler.scheduleWithFixedDelay(5.seconds,5.seconds)(new Runnable {
-      def run():Unit = db.heartbeat(l).foreach { n =>
+    val timer = system.scheduler.scheduleWithFixedDelay(5.seconds, 5.seconds)(new Runnable {
+      def run(): Unit = db.heartbeat(l).foreach { n =>
         if (n == 0) cancel.abort(new IllegalStateException("lost lease"))
       }
     })
-    val records = if (l.kind=="EXPORT") rows(l.ref) else {
-      Source.unfoldAsync(0L)(n => db.input(l.ref,n).map(_.map(bytes => (n+1,ByteString(bytes)))))
-        .via(Framing.delimiter(ByteString("\n"),4096,allowTruncation=true))
-        .map(_.utf8String).groupedWithin(250,250.millis)
-        .mapAsync(4)(batch => workers.check(batch.toVector)).mapConcat(_.rows.toList)
-    }
-    records.via(shutdown.flow).via(cancel.flow).buffer(64,OverflowStrategy.backpressure)
-      .zipWithIndex.groupedWithin(500,500.millis).mapAsync(1) { batch =>
-        db.write(l,batch.head._2,batch.map(_._1).toVector)
-      }.runWith(Sink.ignore).transformWith { outcome =>
+    val records =
+      if (l.kind == "EXPORT") rows(l.ref)
+      else {
+        Source
+          .unfoldAsync(0L)(n => db.input(l.ref, n).map(_.map(bytes => (n + 1, ByteString(bytes)))))
+          .via(Framing.delimiter(ByteString("\n"), 4096, allowTruncation = true))
+          .map(_.utf8String)
+          .groupedWithin(250, 250.millis)
+          .mapAsync(4)(batch => workers.check(batch.toVector))
+          .mapConcat(_.rows.toList)
+      }
+    records
+      .via(shutdown.flow)
+      .via(cancel.flow)
+      .buffer(64, OverflowStrategy.backpressure)
+      .zipWithIndex
+      .groupedWithin(500, 500.millis)
+      .mapAsync(1) { batch =>
+        db.write(l, batch.head._2, batch.map(_._1).toVector)
+      }
+      .runWith(Sink.ignore)
+      .transformWith { outcome =>
         timer.cancel()
         outcome match {
-          case Success(_) => db.finish(l,true)
-          case Failure(_:java.sql.SQLTransientException | _:java.util.concurrent.TimeoutException) => db.finish(l,false,true)
-          case Failure(_) => db.finish(l,false)
+          case Success(_) => db.finish(l, true)
+          case Failure(_: java.sql.SQLTransientException | _: java.util.concurrent.TimeoutException) =>
+            db.finish(l, false, true)
+          case Failure(_) => db.finish(l, false)
         }
-      }.map(_ => ())
+      }
+      .map(_ => ())
   }
-  def poll():Future[Unit] = db.claim().flatMap {
-    case Some(l) if l.attempt > 3 => db.finish(l,false).map(_ => ())
-    case Some(l) => process(l)
-    case None => Future.successful(())
-  }.recover { case NonFatal(_) => () }
+  def poll(): Future[Unit] = db
+    .claim()
+    .flatMap {
+      case Some(l) if l.attempt > 3 => db.finish(l, false).map(_ => ())
+      case Some(l)                  => process(l)
+      case None                     => Future.successful(())
+    }
+    .recover { case NonFatal(_) => () }
   if (config.get[Boolean]("jobs.enabled")) {
-    val (tick,done) = Source.tick(1.second,500.millis,()).mapAsyncUnordered(parallelism)(_ => poll())
-      .toMat(Sink.ignore)(Keep.both).run()
-    val cleanup = system.scheduler.scheduleWithFixedDelay(1.minute,30.minutes)(new Runnable {
-      def run():Unit = { db.cleanup(); () }
+    val (tick, done) = Source
+      .tick(1.second, 500.millis, ())
+      .mapAsyncUnordered(parallelism)(_ => poll())
+      .toMat(Sink.ignore)(Keep.both)
+      .run()
+    val cleanup = system.scheduler.scheduleWithFixedDelay(1.minute, 30.minutes)(new Runnable {
+      def run(): Unit = { db.cleanup(); () }
     })
     life.addStopHook { () =>
       tick.cancel()

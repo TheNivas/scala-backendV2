@@ -49,3 +49,6 @@ PostgreSQL owns jobs, upload chunks and processed rows. Akka Streams batches at 
 
 ## M09
 See docs/architecture/resilience.md for breaker thresholds, retries and timeout behavior.
+
+## M10
+See docs/operations/testing.md for integration, coverage and load commands.

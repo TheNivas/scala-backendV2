@@ -8,3 +8,4 @@
 - M07 Four supervised workers validate restricted CSV records. Bounded mailboxes drop overflow, callers time out after three seconds. Resume invalid input, restart unexpected exceptions, replace stopped children. Failed messages are never automatically replayed.
 - M08 PostgreSQL owns jobs, upload chunks and processed rows. Akka Streams batches at most 500 rows per transaction. At-least-once recovery uses fenced writes.
 - M09 See docs/architecture/resilience.md for breaker thresholds, retries and timeout behavior.
+- M10 See docs/operations/testing.md for integration, coverage and load commands.

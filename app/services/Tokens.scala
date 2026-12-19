@@ -4,7 +4,7 @@ import java.util.{UUID, Date, Base64}
 import java.security.{SecureRandom, MessageDigest}
 import java.time.Instant
 import javax.inject._
-import com.nimbusds.jose.{JOSEObjectType,JWSHeader,JWSAlgorithm}
+import com.nimbusds.jose.{JOSEObjectType, JWSHeader, JWSAlgorithm}
 import com.nimbusds.jose.crypto._
 import com.nimbusds.jwt._
 import play.api.Configuration
@@ -18,7 +18,7 @@ object Opaque {
 }
 
 @Singleton
-class Tokens @Inject()(config: Configuration) {
+class Tokens @Inject() (config: Configuration) {
   private lazy val key = {
     val bytes = Base64.getDecoder.decode(config.get[String]("jwt.key"))
     require(bytes.length >= 32)
@@ -28,10 +28,18 @@ class Tokens @Inject()(config: Configuration) {
   private val issuer = "platform"
   private val audience = "platform-api"
   def issue(id: UUID, now: Instant = Instant.now()): String = {
-    val jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.HS256).`type`(kind).build(),
-      new JWTClaimsSet.Builder().issuer(issuer).audience(audience).subject(id.toString)
-        .issueTime(Date.from(now)).notBeforeTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600)))
-        .jwtID(UUID.randomUUID().toString).build())
+    val jwt = new SignedJWT(
+      new JWSHeader.Builder(JWSAlgorithm.HS256).`type`(kind).build(),
+      new JWTClaimsSet.Builder()
+        .issuer(issuer)
+        .audience(audience)
+        .subject(id.toString)
+        .issueTime(Date.from(now))
+        .notBeforeTime(Date.from(now))
+        .expirationTime(Date.from(now.plusSeconds(600)))
+        .jwtID(UUID.randomUUID().toString)
+        .build()
+    )
     jwt.sign(new MACSigner(key))
     jwt.serialize()
   }
