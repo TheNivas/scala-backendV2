@@ -13,7 +13,7 @@ compile, Test:compile and test passed, 4 tests including API lifecycle, JWT time
 Registration/login/refresh/logout/me endpoints under consistent API version. BCrypt on dedicated dispatcher; validate password length and input. Short-lived JWT access tokens with explicit algorithm, issuer, audience, subject, exp, nbf and token type validation. Secure configurable signing keys; document rotation. Opaque random refresh tokens stored hashed, expiration, transactional rotation, single-use, token family reuse detection and revocation. Concurrent refresh must be safe; revocation must commit even when response is an error. Distinguish service accounts/client credentials from first-party user login. Never log tokens/passwords. Test invalid claims, races, reuse and revocation.
 
 ## M04 — Browser OIDC
-Pending
+compile, Test:compile, 4 tests and Compose config passed. State binding, replay and database session revocation covered. Keycloak login, nonce rejection and key rotation integration pending.
 Keycloak discovery, authorization code + PKCE S256, state/nonce, expiring browser-bound login transaction, code exchange, JWKS caching and rotation, issuer/audience/azp/signature/expiry validation. Stable issuer+subject identity; no automatic account linking by email. ID token authenticates only, not API authorization. Opaque server-side session IDs hashed in PostgreSQL, expiry/revocation, HttpOnly Secure host-only SameSite cookies, CSRF, session fixation/open redirect prevention. Routes /auth/oidc/login, callback, me, logout. Local realm import; persistent Keycloak PostgreSQL in production. Test invalid state/nonce/session and end-to-end OIDC.
 
 ## M05 — RBAC/security
@@ -55,3 +55,5 @@ Multi-stage non-root Dockerfile, minimal runtime, configurable JVM memory, healt
 Previous checkpoint 1a260cb. M02 recorded in sibling .commit file.
 
 Previous checkpoint c9df80c. M03 recorded in sibling .commit file.
+
+Previous checkpoint 2d6f517. M04 recorded in sibling .commit file.

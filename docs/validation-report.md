@@ -4,3 +4,5 @@ M01 on Azul Java 21.0.13.1 via Scala CLI cache and sbt launcher 1.10.7. compile,
 M02 — compile, Test:compile and test passed with 3 tests including real PostgreSQL 16.6 via Zonky. Down migration untested.
 
 M03 — compile, Test:compile and test passed, 4 tests including API lifecycle, JWT time and signature checks and concurrent refresh reuse. Full claim matrix pending.
+
+M04 — compile, Test:compile, 4 tests and Compose config passed. State binding, replay and database session revocation covered. Keycloak login, nonce rejection and key rotation integration pending.

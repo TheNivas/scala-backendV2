@@ -1,0 +1,1 @@
+{"realm":"platform","enabled":true,"clients":[{"clientId":"backend-web","enabled":true,"publicClient":false,"secret":"${OIDC_CLIENT_SECRET}","redirectUris":["http://localhost:9000/auth/oidc/callback"],"directAccessGrantsEnabled":false,"attributes":{"pkce.code.challenge.method":"S256"}}]}

@@ -24,6 +24,15 @@ class PostgresSpec extends AnyFunSuite {
         assert(await(dao.byEmail(u.email)).exists(_.id == u.id))
         assert(await(dao.page(0, 10)).size == 1)
         val store = app.injector.instanceOf[repositories.Refresh]
+        val sessions = app.injector.instanceOf[repositories.Sessions]
+        await(sessions.begin("state","browser","nonce","verifier"))
+        assert(await(sessions.take("state","other")).isEmpty)
+        assert(await(sessions.take("state","browser")).nonEmpty)
+        assert(await(sessions.take("state","browser")).isEmpty)
+        await(sessions.open("issuer","subject","key"))
+        assert(await(sessions.lookup("key")).nonEmpty)
+        await(sessions.end("key"))
+        assert(await(sessions.lookup("key")).isEmpty)
         await(store.start(u.id,"original"))
         val a = store.consume("original",Some("a"))
         val b = store.consume("original",Some("b"))

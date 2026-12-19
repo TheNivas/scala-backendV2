@@ -17,8 +17,10 @@ services:
     volumes: ["cache:/data"]
   keycloak:
     image: quay.io/keycloak/keycloak:26.1
-    command: start-dev
+    command: start-dev --import-realm
+    volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
     environment:
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?required}
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?required}
     ports: ["127.0.0.1:8080:8080"]
