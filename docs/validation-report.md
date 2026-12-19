@@ -14,3 +14,5 @@ M06 — compile, Test:compile and 5 tests passed including 20 concurrent calls a
 M07 — compile, Test:compile and 6 tests passed including Akka TestKit resume. Stop and restart tests pending.
 
 M08 — compile, Test:compile and 6 tests passed including 100000-row import and export, claim race, cancellation, idempotency and stale finalization. Crash recovery and load profiling pending.
+
+M09 — compile, Test:compile and 7 tests passed including closed, open, half-open and recovery transitions.

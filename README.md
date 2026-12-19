@@ -46,3 +46,6 @@ Poll Location or append /progress or /errors. POST /cancel or /retry to change s
 
 ## M08
 PostgreSQL owns jobs, upload chunks and processed rows. Akka Streams batches at most 500 rows per transaction. At-least-once recovery uses fenced writes.
+
+## M09
+See docs/architecture/resilience.md for breaker thresholds, retries and timeout behavior.

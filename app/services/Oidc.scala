@@ -13,7 +13,7 @@ import java.time.Instant
 import java.net.URLEncoder
 
 @Singleton
-class Oidc @Inject()(ws: WSClient,c:Configuration,env:Environment,store:repositories.Sessions)
+class Oidc @Inject()(guard:Resilience,ws: WSClient,c:Configuration,env:Environment,store:repositories.Sessions)
                     (implicit ec:ExecutionContext) {
   val origin = c.get[String]("oidc.origin")
   private val issuer = c.get[String]("oidc.issuer")
@@ -25,7 +25,7 @@ class Oidc @Inject()(ws: WSClient,c:Configuration,env:Environment,store:reposito
     require(url.startsWith(issuer + "/"))
     ws.url(url).withFollowRedirects(false).withRequestTimeout(5.seconds)
   }
-  private def discovery = request(issuer + "/.well-known/openid-configuration").get().map { r =>
+  private def discovery = guard.read(request(issuer + "/.well-known/openid-configuration").get()).map { r =>
     require(r.status == 200 && (r.json \ "issuer").as[String] == issuer)
     r.json
   }
@@ -33,7 +33,7 @@ class Oidc @Inject()(ws: WSClient,c:Configuration,env:Environment,store:reposito
   private def jwks(url:String,kid:String): Future[JWKSet] = synchronized {
     val now = Instant.now()
     def load() = {
-      val f = request(url).get().map { r => require(r.status == 200); JWKSet.parse(r.body) }
+      val f = guard.read(request(url).get()).map { r => require(r.status == 200); JWKSet.parse(r.body) }
       keys = Some(now -> f)
       f
     }
@@ -58,9 +58,9 @@ class Oidc @Inject()(ws: WSClient,c:Configuration,env:Environment,store:reposito
     tx <- store.take(Opaque.digest(state),Opaque.digest(binding))
     (nonce,verifier) = tx.getOrElse(throw new IllegalArgumentException())
     meta <- discovery
-    response <- request((meta \ "token_endpoint").as[String]).post(Map("code" -> Seq(code),
+    response <- guard.identity(request((meta \ "token_endpoint").as[String]).post(Map("code" -> Seq(code),
       "grant_type" -> Seq("authorization_code"),"client_id" -> Seq(client),"code_verifier" -> Seq(verifier),
-      "redirect_uri" -> Seq(callback),"client_secret" -> Seq(c.get[String]("oidc.secret"))))
+      "redirect_uri" -> Seq(callback),"client_secret" -> Seq(c.get[String]("oidc.secret")))))
     if response.status == 200
     jwt = SignedJWT.parse((response.json \ "id_token").as[String])
     kid = jwt.getHeader.getKeyID

@@ -11,7 +11,7 @@ import slick.jdbc.PostgresProfile.api._
 import scala.util.control.NonFatal
 
 @Singleton
-class UserDao @Inject()(provider: DatabaseConfigProvider)(implicit ec: ExecutionContext)
+class UserDao @Inject()(provider: DatabaseConfigProvider,guard:services.Resilience)(implicit ec: ExecutionContext)
     extends Users with Readiness {
   private val db = provider.get[PostgresProfile].db
   private class Rows(tag: Tag) extends Table[User](tag, "users") {
@@ -37,5 +37,5 @@ class UserDao @Inject()(provider: DatabaseConfigProvider)(implicit ec: Execution
   def byId(id: UUID) = db.run(rows.filter(_.id === id).result.headOption)
   def page(offset: Int, limit: Int): Future[Seq[User]] =
     db.run(rows.sortBy(_.id).drop(offset.max(0)).take(limit.max(0).min(100)).result)
-  def available() = db.run(sql"select 1".as[Int].head).map(_ == 1).recover { case NonFatal(_) => false }
+  def available() = guard.database(db.run(sql"select 1".as[Int].head)).map(_ == 1).recover { case NonFatal(_) => false }
 }

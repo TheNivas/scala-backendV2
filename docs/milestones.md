@@ -33,7 +33,7 @@ compile, Test:compile and 6 tests passed including 100000-row import and export,
 Implement streaming CSV import/export for 100k+ rows without loading whole input. Domain states QUEUED/RUNNING/COMPLETED/FAILED/CANCELLED and legal transitions. PostgreSQL jobs schema with owner/type/input reference, counts, attempts, timestamps, worker lease, heartbeat, fencing token, retry eligibility, idempotency key and constraints/indexes. Atomic claims via FOR UPDATE SKIP LOCKED or equivalent. Multi-instance safe lease recovery; stale worker cannot finalize reclaimed job. At-least-once processing with idempotent writes/checkpoints, not unsupported exactly-once claims. Stream Source/Flow/Sink, bounded buffers, mapAsync or unordered where safe, groupedWithin batching, configurable concurrency, progress persisted periodically. Cancellation persisted and observed across instances; KillSwitch local termination; resolve completion race; committed effects may remain. Bounded transient retries with jitter; permanent errors fail. Validate file sizes/records, prevent path traversal and SSRF, clean temp files, protect CSV exports against formula injection. APIs POST /api/v1/jobs (202 + Location), GET list/id/progress/errors, POST cancel/retry; ownership/RBAC, pagination. Test backpressure, large inputs, concurrent claims, cancellation, recovery, idempotency, lease fencing.
 
 ## M09 — Resilience
-Pending
+compile, Test:compile and 7 tests passed including closed, open, half-open and recovery transitions.
 Dependency-specific Akka CircuitBreaker, explicit timeouts, bulkheads, bounded retries with exponential backoff and jitter, graceful degradation, coordinated shutdown. Retry only transient and idempotent operations; avoid retry multiplication. Future timeout does not cancel underlying work. Test closed/open/half-open and recovery.
 
 ## M10 — Tests
@@ -65,3 +65,5 @@ Previous checkpoint bc9466b. M06 recorded in sibling .commit file.
 Previous checkpoint 32a23d0. M07 recorded in sibling .commit file.
 
 Previous checkpoint 116bf32. M08 recorded in sibling .commit file.
+
+Previous checkpoint d8bda66. M09 recorded in sibling .commit file.
