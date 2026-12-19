@@ -7,7 +7,7 @@ import services._
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-class Api @Inject()(cc: ControllerComponents, auth: Auth, tokens: Tokens, users: domain.Users)
+class Api @Inject()(cc: ControllerComponents, auth: Auth, access: Access, roles: repositories.Roles, users: domain.Users)
                    (implicit ec: ExecutionContext) extends AbstractController(cc) {
   private def result(r: Either[Denial,Pair]) = r match {
     case Right(p) => Ok(Json.obj("accessToken" -> p.access, "refreshToken" -> p.refresh,
@@ -37,14 +37,13 @@ class Api @Inject()(cc: ControllerComponents, auth: Auth, tokens: Tokens, users:
   }
   def refresh = token(false)
   def logout = token(true)
-  def me = Action.async { r =>
-    r.headers.get("Authorization").collect { case s if s.startsWith("Bearer ") => s.drop(7) }
-      .flatMap(tokens.verify(_)) match {
-      case Some(id) => users.byId(id).map {
-        case Some(u) => Ok(Json.obj("id" -> id, "displayName" -> u.displayName))
-        case None => Unauthorized
-      }
-      case None => Future.successful(Unauthorized)
+  def me = Action.async { r => access(r,"profile.read") { p =>
+    users.byId(p.id).map {
+      case Some(u) => Ok(Json.obj("id" -> p.id, "displayName" -> u.displayName))
+      case None => Unauthorized
     }
+  }}
+  def role(id:java.util.UUID, name:String, grant:Boolean) = Action.async { r =>
+    access(r,"roles.write")(p => roles.change(p.id,id,name,grant).map(ok => if (ok) NoContent else Forbidden))
   }
 }

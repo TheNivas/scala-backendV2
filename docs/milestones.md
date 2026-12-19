@@ -17,7 +17,7 @@ compile, Test:compile, 4 tests and Compose config passed. State binding, replay 
 Keycloak discovery, authorization code + PKCE S256, state/nonce, expiring browser-bound login transaction, code exchange, JWKS caching and rotation, issuer/audience/azp/signature/expiry validation. Stable issuer+subject identity; no automatic account linking by email. ID token authenticates only, not API authorization. Opaque server-side session IDs hashed in PostgreSQL, expiry/revocation, HttpOnly Secure host-only SameSite cookies, CSRF, session fixation/open redirect prevention. Routes /auth/oidc/login, callback, me, logout. Local realm import; persistent Keycloak PostgreSQL in production. Test invalid state/nonce/session and end-to-end OIDC.
 
 ## M05 — RBAC/security
-Pending
+compile, Test:compile and 4 tests passed including default grants and denied promotion. Full role matrix and field errors pending.
 Users, roles, permissions, user_roles, role_permissions; user/admin/operator/auditor roles. Permission-based deny-by-default authorization, ownership checks, audited role administration, secure admin bootstrap. Prevent privilege escalation and IDOR. CORS, allowed hosts/origins, CSRF, request limits, security headers, trusted proxy configuration. Test access matrix and escalation.
 
 ## M06 — Redis rate limiting
@@ -57,3 +57,5 @@ Previous checkpoint 1a260cb. M02 recorded in sibling .commit file.
 Previous checkpoint c9df80c. M03 recorded in sibling .commit file.
 
 Previous checkpoint 2d6f517. M04 recorded in sibling .commit file.
+
+Previous checkpoint 074ee2d. M05 recorded in sibling .commit file.

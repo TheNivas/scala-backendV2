@@ -10,3 +10,5 @@ GET /auth/oidc/callback controllers.Browser.callback
 GET /auth/oidc/me controllers.Browser.me
 + nocsrf
 POST /auth/oidc/logout controllers.Browser.logout
+PUT /api/v1/users/:id/roles/:name controllers.Api.role(id: java.util.UUID,name:String,grant:Boolean = true)
+DELETE /api/v1/users/:id/roles/:name controllers.Api.role(id: java.util.UUID,name:String,grant:Boolean = false)

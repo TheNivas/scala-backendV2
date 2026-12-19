@@ -24,6 +24,10 @@ class PostgresSpec extends AnyFunSuite {
         assert(await(dao.byEmail(u.email)).exists(_.id == u.id))
         assert(await(dao.page(0, 10)).size == 1)
         val store = app.injector.instanceOf[repositories.Refresh]
+        val roles = app.injector.instanceOf[repositories.Roles]
+        assert(await(roles.grants(u.id)) == Set("profile.read","jobs.own"))
+        assert(!await(roles.change(u.id,u.id,"admin",true)))
+        assert(!await(roles.change(u.id,UUID.randomUUID(),"operator",true)))
         val sessions = app.injector.instanceOf[repositories.Sessions]
         await(sessions.begin("state","browser","nonce","verifier"))
         assert(await(sessions.take("state","other")).isEmpty)

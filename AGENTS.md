@@ -8,3 +8,5 @@ M02 — compile, Test:compile and test passed with 3 tests including real Postgr
 M03 — compile, Test:compile and test passed, 4 tests including API lifecycle, JWT time and signature checks and concurrent refresh reuse. Full claim matrix pending.
 
 M04 — compile, Test:compile, 4 tests and Compose config passed. State binding, replay and database session revocation covered. Keycloak login, nonce rejection and key rotation integration pending.
+
+M05 — compile, Test:compile and 4 tests passed including default grants and denied promotion. Full role matrix and field errors pending.

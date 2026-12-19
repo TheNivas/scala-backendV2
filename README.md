@@ -26,3 +26,6 @@ Generate JWT_SECRET_BASE64 with openssl rand -base64 32. Coordinate replacement 
 
 ## M04
 Set OIDC_CLIENT_SECRET before first Keycloak startup. Create a user in the platform realm via the local admin console. Visit /auth/oidc/login then /auth/oidc/me. POST /auth/oidc/logout with matching Origin ends the local session only. Configure HTTPS OIDC_ISSUER and BROWSER_ORIGIN in production and use a managed Keycloak database.
+
+## M05
+Bootstrap one independently verified account via scripts/bootstrap.sql as database operator. Admins PUT or DELETE /api/v1/users/{uuid}/roles/{admin|operator|auditor} for other accounts. Grants and revocations write account_events. Default deny for cross-origin access, no trusted proxy addresses.
