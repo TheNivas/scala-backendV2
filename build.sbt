@@ -46,3 +46,13 @@ Universal / mappings ~= (_.filterNot { case (file, _) =>
   file.getName == "README.recovered.md" || file.getName.startsWith(".env") ||
     file.getName.endsWith(".pem") || file.getName.endsWith(".key")
 })
+
+// Keep the synchronous S3 transport off Play and Akka dispatchers.
+val awsSdkVersion = "2.61.4"
+libraryDependencies ++= Seq(
+  ("software.amazon.awssdk" % "s3" % awsSdkVersion)
+    .exclude("software.amazon.awssdk", "netty-nio-client")
+    .exclude("software.amazon.awssdk", "apache-client"),
+  "software.amazon.awssdk" % "url-connection-client" % awsSdkVersion,
+  "software.amazon.awssdk" % "sts" % awsSdkVersion exclude("software.amazon.awssdk", "netty-nio-client") exclude("software.amazon.awssdk", "apache-client")
+)

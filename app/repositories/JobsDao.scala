@@ -20,7 +20,7 @@ class JobsDao @Inject() (p: DatabaseConfigProvider)(implicit ec: ExecutionContex
   def chunk(ref: String, n: Long, data: Array[Byte]) =
     db.run(sqlu"insert into chunks(ref,seq,data) values ($ref::uuid,$n,$data)")
   def cleanup() = db.run((for {
-    _ <- sqlu"delete from uploads where job_id is null and discard_after<=now()"
+    _ <- sqlu"delete from uploads where s3_mode is null and job_id is null and discard_after<=now()"
     n <- sqlu"""delete from chunks c where created < now()-interval '1 hour'
       and not exists(select from uploads where id=c.ref)
       and not exists(select from jobs where input_ref=c.ref)"""

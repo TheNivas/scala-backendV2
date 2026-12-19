@@ -17,6 +17,7 @@ import scala.util.control.NonFatal
 class Runner @Inject() (
     db: JobsDao,
     storage: UploadStorage,
+    s3: S3Transfers,
     workers: Workers,
     system: ActorSystem,
     life: ApplicationLifecycle,
@@ -94,7 +95,7 @@ class Runner @Inject() (
       .toMat(Sink.ignore)(Keep.both)
       .run()
     val cleanup = system.scheduler.scheduleWithFixedDelay(1.minute, 30.minutes)(new Runnable {
-      def run(): Unit = { db.cleanup(); () }
+      def run(): Unit = { db.cleanup(); s3.cleanup(); () }
     })
     life.addStopHook { () =>
       tick.cancel()

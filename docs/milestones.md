@@ -78,3 +78,7 @@ M13 e066ae9. Release packaging follow-up recorded separately as FINAL to retain 
 
 ## Post-M13 — Signed upload API and contract review
 Added modular routing, explicit endpoint contracts, evolution 6, server-side upload storage, single-use PUT grants and CSV job linking. The UPLOADS checkpoint records the full hash in the sibling .commit file. Docker-enabled compilation and 13 tests passed. Compose smoke and transactional reverse SQL validation passed. See docs/code-review.md for residual risks. S3 remains deferred.
+
+## S3 and portable container follow-up
+
+Implemented direct proxy, presigned single PUT, mixed multipart transfers, completion, abort, cleanup and shared downloads/imports. Added evolution 7, route contracts, local Moto and selective Compose profiles. Java 21 compile, test compilation, 14 tests with zero cancellations, formatting, stage, dist and Colima Compose smoke passed. AWS staging and independent Linux-host validation remain open. The sibling platform-artifacts/S3-*.commit records the full checkpoint hash.

@@ -14,8 +14,9 @@ trait UploadStorage {
 }
 
 @Singleton
-class PostgresStorage @Inject() (db: repositories.JobsDao)(implicit ec: ExecutionContext)
-    extends UploadStorage {
+class PostgresStorage @Inject() (db: repositories.JobsDao, uploads: repositories.UploadDao, s3: S3Store)(
+    implicit ec: ExecutionContext
+) extends UploadStorage {
   // A fresh digest belongs exclusively to one materialized upload.
   def sink(file: Upload): Sink[ByteString, Future[Boolean]] = {
     val digest = MessageDigest.getInstance("SHA-256")
@@ -37,6 +38,8 @@ class PostgresStorage @Inject() (db: repositories.JobsDao)(implicit ec: Executio
         _.map(n => n == file.size && java.util.HexFormat.of().formatHex(digest.digest()) == file.sha256)
       )
   }
-  def read(ref: String) =
-    Source.unfoldAsync(0L)(n => db.input(ref, n).map(_.map(bytes => (n + 1, ByteString(bytes)))))
+  def read(ref: String) = Source.future(uploads.location(java.util.UUID.fromString(ref))).flatMapConcat {
+    case Some(o) => s3.read(o)
+    case None => Source.unfoldAsync(0L)(n => db.input(ref, n).map(_.map(bytes => (n + 1, ByteString(bytes)))))
+  }
 }

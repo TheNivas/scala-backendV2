@@ -24,3 +24,9 @@ Baseline 8c615c6. Reviewed Play route dispatch, body parsers, upload admission, 
 ## Verification boundary
 
 The live upload test streams a 33 MiB file and verifies a fresh digest on download. It exercises authorization, length and checksum validation, tampering, expired URL rejection, concurrent consumption, owner limits and idempotent import. It disables the rate-limiting filter to isolate upload behavior. The Compose smoke scenario uses Redis and the production-style server. No 1 GiB performance claim, two-hour abandonment simulation, multi-node chaos test or S3 integration is implied.
+
+## S3 follow-up
+
+- **High before production rollout.** PostgreSQL and S3 cannot commit atomically. A worker crash between CreateMultipartUpload and recording the provider ID can strand parts. Configure incomplete-upload lifecycle cleanup. A crash during verification can leave WRITING until expiry. Reconcile inventory with reservation state and active jobs.
+- **Medium.** Signed URLs can remain valid after an API role change. A signed part can replace that part before assembly. Short grant lifetimes, owner-only completion and full read-back verification bound this risk. Redact credentials and URL queries across the entire request path.
+- **Medium.** Moto covers the HTTP protocol locally. Confirm IAM, CORS, signature rejection, conditional writes, encryption and recovery under interrupted large transfers in an isolated AWS account before release. Test proxy timeouts against the full verification read.

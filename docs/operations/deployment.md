@@ -15,3 +15,7 @@ Use pg_dump -Fc --file=platform.dump on a secured backup host with connection se
 
 ## Large uploads
 Apply evolution 6 before updating any server or job-enabled process. Drain old cleanup workers before enabling uploads because they do not check the uploads table. Put UPLOAD_SIGNING_KEY in platform-runtime and use UPLOAD_ORIGIN for the public API origin, particularly if it differs from BROWSER_ORIGIN. Configure UPLOAD_OWNER_BYTES at least as large as UPLOAD_MAX_BYTES. Limit storage growth and alert on WAL pressure, free space and oldest pending cleanup. Keep at least one worker enabled. Never roll back the metadata table while uploaded data must remain available. Verify backups include both uploads and chunks. Configure proxy request-body and timeout limits explicitly, disable buffering for PUT and remove query strings from logs and traces.
+
+## Optional S3 rollout
+
+Drain older cleanup workers before evolution 7. Deploy the API and job workers with a consistent bucket and workload identity. Follow the [S3 rollout checks](../api/s3.md#deployment). Monitor failed cleanup, stale WRITING rows, temporary disk usage and S3 inventory. Preserve the bucket alongside database backups. A database restore alone cannot restore S3 payloads.

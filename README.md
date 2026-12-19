@@ -19,7 +19,7 @@ Use -Dconfig.resource=production.conf with PLAY_SECRET_KEY and APP_HOST outside 
 Build with Scala 2.13.16, Play 2.9.7 and Akka 2.6.21. See [version selection](docs/adr/001-runtime.md).
 
 ## Persistence
-PostgreSQL 16 uses Play Slick 5.4.0 with HikariCP and PostgreSQL JDBC 42.7.15. For host development use docker compose up -d postgres redis keycloak instead of the full profile. Run sbt "runMain Migrate" and then sbt run with environment variables exported. Keep migrations off on replicas. Set DATABASE_URL, DATABASE_USER and DATABASE_PASSWORD to override local settings. Readiness runs SELECT 1.
+PostgreSQL 16 uses Play Slick 5.4.0 with HikariCP and PostgreSQL JDBC 42.7.15. For host development use docker compose --profile identity up -d postgres redis keycloak instead of the full profile. Run sbt "runMain Migrate" and then sbt run with environment variables exported. Keep migrations off on replicas. Set DATABASE_URL, DATABASE_USER and DATABASE_PASSWORD to override local settings. Readiness runs SELECT 1.
 
 ## First-party API authentication
 Generate JWT_SECRET_BASE64 with openssl rand -base64 32. Coordinate replacement across replicas, which invalidates outstanding access JWTs. Revoke families separately for compromised accounts. POST JSON email and password to /api/v1/auth/login or add displayName for /api/v1/auth/register. Send accessToken as Bearer to GET /api/v1/me. POST refreshToken to /api/v1/auth/refresh or /logout under the same prefix. Access lifetime is ten minutes, family lifetime thirty days. First-party accounts only. Service clients require a separate client credentials flow.
@@ -43,7 +43,7 @@ Set OIDC_CLIENT_SECRET before first Keycloak startup. Create a user in the platf
 Bootstrap one independently verified account via scripts/bootstrap.sql as database operator. Admins PUT or DELETE /api/v1/users/{uuid}/roles/{admin|operator|auditor} for other accounts. Grants and revocations write account_events. Default deny for cross-origin access, no trusted proxy addresses.
 
 ## Rate limiting
-Redis 7 is required for API traffic. Set REDIS_URI for the application and REDIS_SERVER to a local redis-server executable for tests. Auth uses IP buckets and API traffic uses verified subject or IP. Both fail closed. Tune limits in application.conf.
+Redis 7 is required for API traffic. Set REDIS_URI for the application and REDIS_SERVER to a local redis-server executable for tests without containers. Auth uses IP buckets and API traffic uses verified subject or IP. Both fail closed. Tune limits in application.conf.
 
 ## Signed large-file uploads
 
@@ -80,7 +80,7 @@ curl -fsS -X POST -H "Authorization: Bearer $ACCESS" "$API/api/v1/uploads/$ID/im
 | Grant duration | 15 minutes | Time to start the single-use PUT |
 | Unlinked retention | 24 hours | Time to read a verified file or link it to a job |
 
-The job-enabled cleanup task reclaims expired reservations. Linked objects follow job retention. Uploading again after failure requires a new grant. Byte-range resume and direct S3 upload are future work. Disable reverse proxy body buffering for this route, align proxy limits with the configured size and redact signed queries from logs.
+The job-enabled cleanup task reclaims expired reservations. Linked objects follow job retention. Uploading again after failure requires a new grant. For resumable transfers use the separate S3 multipart API. Disable reverse proxy body buffering for this route, align proxy limits with the configured size and redact signed queries from logs.
 
 ## Worker supervision
 Four supervised workers validate restricted CSV records. Bounded mailboxes drop overflow, callers time out after three seconds. Resume invalid input, restart unexpected exceptions, replace stopped children. Failed messages are never automatically replayed.
@@ -132,3 +132,40 @@ See [security-related dependency changes](docs/adr/002-image-dependencies.md) fo
 The Docker-enabled suite passed 13 tests after the upload changes. The earlier milestone coverage figures predate these changes. The final application image passed the local Compose smoke scenario. The image scan covered HIGH and CRITICAL Ubuntu and Java findings. See docs/validation-report.md for commands, load samples, limitations and deployment checks.
 
 The Play distribution ZIP is separate from the source ZIP. Native Packager excludes local historical documentation, environment and key files. Verify archive entries before release.
+
+## macOS with Colima and Linux Docker
+
+On macOS install the CLI tools and start a Docker VM with Kubernetes disabled. Size flags below are for a new profile. If the CLI cannot discover Compose or Buildx, merge the directory printed by the second command into the JSON array `cliPluginsExtraDirs` in ~/.docker/config.json. Preserve existing settings.
+
+```sh
+brew install colima docker docker-compose docker-buildx lazydocker
+echo "$(brew --prefix)/lib/docker/cli-plugins"
+colima start --runtime docker --kubernetes=false --cpu 4 --memory 6 --disk 30
+colima status
+source scripts/container-env.sh
+docker version
+docker compose version
+docker buildx version
+lazydocker
+```
+
+Source the helper in each terminal before starting sbt or Docker. On macOS it clears DOCKER_CONTEXT in that shell, sets DOCKER_HOST to `unix://$HOME/.colima/default/docker.sock`, TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE to `/var/run/docker.sock` inside the VM and TESTCONTAINERS_HOST_OVERRIDE to `127.0.0.1` for forwarded ports. Set COLIMA_PROFILE before sourcing for a named profile. On Linux use Docker Engine with Compose and Buildx. The helper preserves Linux socket settings. It runs docker info and enables CONTAINERS=true on both systems. Keep Ryuk enabled. Run `sbt test` with Java 21. Testcontainers starts disposable PostgreSQL, Redis, Keycloak and Moto instances independently of Compose.
+
+Start only the services you need. Redis alone requires no .env. For PostgreSQL set POSTGRES_PASSWORD. Identity requires OIDC_CLIENT_SECRET and KEYCLOAK_ADMIN_PASSWORD. Monitoring requires GRAFANA_PASSWORD and exported METRICS_TOKEN.
+
+```sh
+docker compose up -d redis
+docker compose up -d postgres redis
+docker compose --profile identity up -d keycloak
+docker compose --profile monitoring up -d prometheus grafana
+docker compose --profile platform --profile s3mock down
+# macOS only, after closing other container workloads
+colima stop
+unset DOCKER_HOST TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE TESTCONTAINERS_HOST_OVERRIDE CONTAINERS
+```
+
+See [Colima](https://github.com/abiosoft/colima) and [Testcontainers runtime configuration](https://java.testcontainers.org/supported_docker_environment/). Local workflows use no Kubernetes cluster.
+
+## S3 uploads
+
+Apply evolution 7 before rolling out the new API and workers. S3 defaults to disabled. Set S3_ENABLED=true, AWS_REGION and S3_BUCKET with workload credentials. See the [S3 guide](docs/api/s3.md) for examples, permissions, multipart recovery and the local emulator. The [route catalog](docs/api/routes.md) and [OpenAPI contract](docs/api/openapi.yaml) include request and response types.

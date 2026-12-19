@@ -30,3 +30,10 @@ See [OpenAPI](openapi.yaml) for authentication, schemas, headers and status code
 | `PUT /api/v1/uploads/{id}` | Store raw bytes | Bytes, id, expires, Content-Length | 201 UploadReceipt | Use the returned URL as issued, without an access JWT. No multipart or Content-Encoding. Claim is single use even on checksum failure. |
 | `GET /api/v1/uploads/{id}` | Download attachment | id | 200 Bytes | Only the owner can read a verified object. Unlinked uploads expire after 24 hours. |
 | `POST /api/v1/uploads/{id}/import` | Process uploaded CSV | id | 202 JobReceipt | Requires uploads.own and jobs.own. Repeated submissions return the same job. CSV validation is asynchronous. |
+| `PUT /api/v1/s3/direct` | Proxy one file | Content-Length, X-Checksum-SHA256, binary | 201 UploadReceipt | Verify SHA-256 and publish up to 32 MiB. |
+| `POST /api/v1/s3/presign` | Sign a single PUT | UploadRequest | 201 S3Grant | Send bytes to the URL with the returned headers within 15 minutes, then complete. |
+| `POST /api/v1/s3/multipart` | Start multipart upload | UploadRequest | 201 S3Session | Reserve two hours. Use 8 MiB parts except for the final remainder. |
+| `PUT /api/v1/s3/{id}/parts/{number}` | Proxy a part | id, number, Content-Length, binary | 200 PartReceipt | Send exact bytes for this one-based part. |
+| `POST /api/v1/s3/{id}/parts/{number}/presign` | Sign a part | id, number | 201 S3Grant | PUT the corresponding slice to S3 using the returned headers. |
+| `POST /api/v1/s3/{id}/complete` | Publish verified object | id | 201 UploadReceipt | Check parts, length and full SHA-256. Repeat to recover the receipt. |
+| `DELETE /api/v1/s3/{id}` | Abort multipart upload | id | 204  | Cancel a pending multipart session. |

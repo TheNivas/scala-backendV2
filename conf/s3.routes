@@ -1,0 +1,21 @@
+# s3Direct | Bearer, binary + X-Checksum-SHA256 -> UploadReceipt.
++ nocsrf
+PUT /direct controllers.S3Uploads.direct
+# s3Presign | Bearer, UploadRequest -> S3Grant. Direct browser PUT.
++ nocsrf
+POST /presign controllers.S3Uploads.presign
+# s3Multipart | Bearer, UploadRequest -> S3Session. Reserve an S3 multipart object.
++ nocsrf
+POST /multipart controllers.S3Uploads.multipart
+# s3Part | Owner bearer and raw bytes -> PartReceipt.
++ nocsrf
+PUT /:id/parts/:number controllers.S3Uploads.part(id:java.util.UUID,number:Int)
+# s3SignPart | Owner bearer and part number -> S3Grant.
++ nocsrf
+POST /:id/parts/:number/presign controllers.S3Uploads.signPart(id:java.util.UUID,number:Int)
+# s3Complete | Owner bearer -> UploadReceipt. Verify and publish.
++ nocsrf
+POST /:id/complete controllers.S3Uploads.complete(id:java.util.UUID)
+# s3Abort | Owner bearer -> 204. Abort incomplete multipart transfer.
++ nocsrf
+DELETE /:id controllers.S3Uploads.abort(id:java.util.UUID)

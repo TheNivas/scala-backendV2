@@ -14,3 +14,7 @@
 - M13 added non-root packaging, migration entry point, full local Compose, Kubernetes examples, OpenAPI contracts and rendered diagrams. Fixed CSRF handling for bearer routes and launcher permissions during end-to-end validation.
 - Release review excluded the historical README and environment or key files from Universal packaging.
 - Split Play routes by responsibility and expanded the OpenAPI contracts. Added a signed, single-use, server-backed PUT flow, owner-only file retrieval and idempotent CSV import. Removed the undocumented /jobs/{id}/detail alias. The canonical GET /api/v1/jobs/{id} remains available.
+
+## S3 and Colima
+
+Added optional S3 uploads, signed single and multipart PUTs, server-proxied parts, publication checks, migration 7 and storage-aware downloads and imports. Added selective Compose profiles, Colima shell configuration, Moto integration tests and API documentation.

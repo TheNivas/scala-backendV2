@@ -30,7 +30,7 @@ flowchart LR
   prom[Prometheus] -->|Private scrape| api
   graf[Grafana] --> prom
   api -. optional agent .-> collector[OTLP collector]
-  upload -. future adapter .-> bucket[(S3)]
+  upload -. S3 SDK v2 .-> bucket[(S3)]
 ```
 
 This is the deployment design. Compose binds development ports to loopback and omits ingress, the collector and the dedicated identity database. The diagram's dotted connections show optional or future components. Use TLS and restrict metrics outside development. The public API and the database belong on separate networks. Kubernetes examples restrict ingress only, so define environment-specific egress before production use.
@@ -166,7 +166,7 @@ Two concurrent polls per replica are the default. A 30-second lease is renewed b
 
 The supervisor routes round-robin to four workers. Mailboxes have 64 entries with zero push wait. The ask timeout is three seconds. Invalid input resumes, illegal state stops the worker and DeathWatch replaces it, unexpected exceptions restart within the configured budget. Restart does not replay the failed message. Only recognized transient failures enter bounded job retry. See [job states](jobs.md) and [breaker thresholds](resilience.md).
 
-## Storage decision and S3 migration
+## Storage decision and S3 publication
 
 | Choice | Benefit | Operational cost |
 |---|---|---|
@@ -174,7 +174,11 @@ The supervisor routes round-robin to four workers. Mailboxes have 64 entries wit
 | Node-local filesystem | Low per-chunk SQL cost and simple sequential IO | Pod loss and cross-node reads require persistent shared volumes or affinity, plus safe path and cleanup handling |
 | Direct object storage | Moves bulk transport outside Play, supports multipart retry and separate retention | Requires private bucket controls, provider signing, checksum verification, lifecycle cleanup and publication reconciliation |
 
-The storage trait isolates streamed byte reads and writes. Direct S3 PUT needs additional control-plane work. Add provider and object-version columns, implement a provider-specific grant issuer, and generate private immutable object keys from the server UUID. Introduce an authenticated completion operation that checks ownership, object length, expected checksum and object version before publishing. Handle duplicate notifications and expired multipart sessions. Record the verified version for all future reads and retries. Never treat a client-reported ETag as proof of SHA-256. Keep a PostgreSQL adapter for historical references and legacy CSV imports during migration. Use separate metrics for provider latency and verification failures.
+PostgreSQL owns authorization, reservation accounting and publication state for both adapters. Evolution 7 adds S3 mode, bucket, upload ID and verified ETag. The server derives each key from owner and object UUIDs. A conditional write guards against overwrites. A database transition claims completion before remote I/O, keeping SQL connections available while S3 assembles parts. An already published object returns the same receipt on retry. See the [multipart sequence and deployment guide](../api/s3.md).
+
+AWS SDK v2 supplies SigV4 signing, paginated part listings and the default workload credential chain including STS. The synchronous URLConnection transport keeps an additional Netty stack out of Play. Four dedicated workers and a queue of sixteen bound blocking SDK work per process. This favors a small dependency surface and predictable concurrency at the cost of throughput during slow transfers. Direct proxy requests also have a four-permit gate and a 32 MiB cap, bounding active file payloads at 128 MiB per replica. Provision additional temporary space for failed cleanup and other parsers.
+
+For client-to-S3 writes the server streams the full object through SHA-256 before publication. This adds a full storage read and increases completion latency. Multipart ETags serve as concurrency validators. Downloads and CSV jobs fetch one 1 MiB range per pull with If-Match, trading more GET requests for bounded memory and backpressure. PostgreSQL chunks remain readable without S3. Unlinked published objects receive 24 hours of retention. Job-enabled replicas process up to 32 expired objects per cleanup pass and remove remote data before deleting metadata.
 
 ## Deployment, observability and evidence
 

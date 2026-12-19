@@ -33,4 +33,5 @@ POST /jobs/:id/cancel controllers.Jobs.cancel(id:java.util.UUID)
 # retryJob | Bearer, UUID -> 204. Requeue a failed job.
 + nocsrf
 POST /jobs/:id/retry controllers.Jobs.retry(id:java.util.UUID)
+-> /s3 s3.Routes
 -> /uploads uploads.Routes

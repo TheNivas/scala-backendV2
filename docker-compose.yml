@@ -3,7 +3,7 @@ services:
     image: postgres:16
     environment:
       POSTGRES_DB: platform
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     ports: ["127.0.0.1:5432:5432"]
     volumes: ["pg:/var/lib/postgresql/data"]
     healthcheck:
@@ -16,14 +16,19 @@ services:
     ports: ["127.0.0.1:6379:6379"]
     volumes: ["cache:/data"]
   keycloak:
+    profiles: [identity, platform]
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        : "$${OIDC_CLIENT_SECRET:?missing OIDC_CLIENT_SECRET}" "$${KC_BOOTSTRAP_ADMIN_PASSWORD:?missing KEYCLOAK_ADMIN_PASSWORD}"
+        exec /opt/keycloak/bin/kc.sh start-dev --import-realm
     image: quay.io/keycloak/keycloak:26.1
-    command: start-dev --import-realm
     volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
     environment:
-      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?required}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       KC_HOSTNAME: http://localhost:8080
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?required}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
     ports: ["127.0.0.1:8080:8080"]
   migrate:
     build: .
@@ -35,37 +40,53 @@ services:
     environment: &runtime
       CONFIG_RESOURCE: compose.conf
       DATABASE_URL: jdbc:postgresql://postgres:5432/platform?connectTimeout=3&socketTimeout=10
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
       REDIS_URI: redis://redis:6379
-      PLAY_SECRET_KEY: ${PLAY_SECRET_KEY:?required}
-      UPLOAD_SIGNING_KEY: ${UPLOAD_SIGNING_KEY:-${PLAY_SECRET_KEY}}
+      PLAY_SECRET_KEY: ${PLAY_SECRET_KEY:-}
+      UPLOAD_SIGNING_KEY: ${UPLOAD_SIGNING_KEY:-${PLAY_SECRET_KEY:-}}
       UPLOAD_MAX_BYTES: ${UPLOAD_MAX_BYTES:-1073741824}
       UPLOAD_OWNER_BYTES: ${UPLOAD_OWNER_BYTES:-4294967296}
       UPLOAD_ORIGIN: ${UPLOAD_ORIGIN:-http://localhost:9000}
-      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?required}
-      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?required}
-      METRICS_TOKEN: ${METRICS_TOKEN:?required}
+      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
   app:
     build: .
     profiles: [platform]
-    environment: *runtime
+    environment:
+      <<: *runtime
+      S3_ENABLED: ${S3_ENABLED:-false}
+      S3_PATH_STYLE: ${S3_PATH_STYLE:-false}
+      S3_BUCKET:
+      S3_ENDPOINT:
+      AWS_REGION:
     ports: ["127.0.0.1:9000:9000"]
     stop_grace_period: 60s
     depends_on:
       migrate: {condition: service_completed_successfully}
       redis: {condition: service_started}
-      keycloak: {condition: service_started}
+  s3mock:
+    profiles: [s3mock]
+    image: motoserver/moto:5.1.11
+    ports: ["127.0.0.1:5001:5000"]
+    logging:
+      driver: "none"
   prometheus:
     image: prom/prometheus:v3.2.1
-    profiles: [platform]
+    profiles: [monitoring, platform]
     volumes: ["./infra/prometheus:/etc/prometheus:ro","metrics:/prometheus"]
     secrets: [metrics_token]
     ports: ["127.0.0.1:9090:9090"]
   grafana:
     image: grafana/grafana:11.5.2
-    profiles: [platform]
+    profiles: [monitoring, platform]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        : "$${GF_SECURITY_ADMIN_PASSWORD:?missing GRAFANA_PASSWORD}"
+        exec /run.sh
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?required}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-}
     volumes:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
