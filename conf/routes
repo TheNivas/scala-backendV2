@@ -17,3 +17,4 @@ GET /api/v1/jobs controllers.Jobs.list(offset:Int ?= 0,limit:Int ?= 25)
 GET /api/v1/jobs/:id controllers.Jobs.show(id:java.util.UUID,view:String = "detail")
 GET /api/v1/jobs/:id/:view controllers.Jobs.show(id:java.util.UUID,view:String)
 POST /api/v1/jobs/:id/:op controllers.Jobs.change(id:java.util.UUID,op:String)
+GET /metrics controllers.Metrics.scrape

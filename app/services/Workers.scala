@@ -27,6 +27,7 @@ object Workers {
   }
   private class Worker(handler: WorkHandler) extends Actor {
     def receive: Receive = { case t: Validate =>
+      Telemetry.counts.labels("worker_batch").inc()
       val reply = sender()
       try reply ! handler(t)
       catch {

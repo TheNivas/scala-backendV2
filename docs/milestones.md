@@ -41,7 +41,7 @@ Formatting, compile and Test:compile passed. 8 tests passed including lease reco
 ScalaTest unit/domain/security tests; real PostgreSQL/Redis Testcontainers; Keycloak integration; Play HTTP tests; Akka actor/stream tests. Cover token races, authorization, migrations, rate-limit concurrency, job claim/recovery/cancellation, failure paths. Deterministic clocks and fixtures, avoid sleep-based flaky tests. Coverage via compatible scoverage. Gatling or k6 scenarios for authenticated traffic, job submissions, 100k-row import/export; record real p50/p95/p99, throughput, errors, memory and test environment only if measured.
 
 ## M11 — Observability
-Pending
+compile, Test:compile, 9 tests passed including metrics authorization. Docker suite canceled. Live trace export, DB pool metrics and dashboard validation pending.
 Structured logs with request/trace/job IDs, safe error info and duration. Prometheus metrics for HTTP latency/errors, auth failures, Redis, DB pool, actors, job backlog/duration/records, circuit breakers, JVM. Avoid high-cardinality labels (IDs/raw URLs). Grafana provisioned dashboards, alert rules, OpenTelemetry tracing, protected metrics. Troubleshooting runbooks.
 
 ## M12 — CI/CD
@@ -69,3 +69,5 @@ Previous checkpoint 116bf32. M08 recorded in sibling .commit file.
 Previous checkpoint d8bda66. M09 recorded in sibling .commit file.
 
 Previous checkpoint b01d683. M10 recorded in sibling .commit file.
+
+Previous checkpoint 71dc675. M11 recorded in sibling .commit file.

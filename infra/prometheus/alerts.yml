@@ -1,0 +1,12 @@
+groups:
+  - name: platform
+    rules:
+      - alert: PlatformDown
+        expr: up{job="platform"} == 0
+        for: 2m
+      - alert: PlatformErrors
+        expr: sum(rate(platform_http_seconds_count{status=~"5.."}[5m])) > 1
+        for: 5m
+      - alert: QueueStalled
+        expr: platform_queued > 100
+        for: 10m

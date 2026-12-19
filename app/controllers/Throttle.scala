@@ -28,7 +28,9 @@ class Throttle @Inject() (guard: services.Resilience, limits: services.Limits, t
         case Success(0L) => next(r)
         case Success(seconds) =>
           Future.successful(Results.TooManyRequests.withHeaders("Retry-After" -> seconds.toString))
-        case Failure(_) => Future.successful(Results.ServiceUnavailable)
+        case Failure(_) =>
+          services.Telemetry.counts.labels("redis_failed").inc();
+          Future.successful(Results.ServiceUnavailable)
       }
     }
   }

@@ -32,6 +32,7 @@ class Runner @Inject() (
     )
     .mapConcat(_.toList)
   private def process(l: Lease): Future[Unit] = {
+    val started = System.nanoTime()
     val cancel = KillSwitches.shared(l.id)
     val timer = system.scheduler.scheduleWithFixedDelay(5.seconds, 5.seconds)(new Runnable {
       def run(): Unit = db.heartbeat(l).foreach { n =>
@@ -57,10 +58,17 @@ class Runner @Inject() (
       .groupedWithin(500, 500.millis)
       .mapAsync(1) { batch =>
         db.write(l, batch.head._2, batch.map(_._1).toVector)
+          .map(_ => Telemetry.counts.labels("records").inc(batch.size.toDouble))
       }
       .runWith(Sink.ignore)
       .transformWith { outcome =>
         timer.cancel()
+        Telemetry.jobs
+          .labels(l.kind, if (outcome.isSuccess) "success" else "failure")
+          .observe((System.nanoTime() - started) / 1e9)
+        Telemetry.event(
+          play.api.libs.json.Json.obj("jobId" -> l.id, "attempt" -> l.attempt, "success" -> outcome.isSuccess)
+        )
         outcome match {
           case Success(_) => db.finish(l, true)
           case Failure(_: java.sql.SQLTransientException | _: java.util.concurrent.TimeoutException) =>

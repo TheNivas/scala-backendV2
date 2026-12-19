@@ -20,3 +20,7 @@ libraryDependencies += "com.typesafe.akka" %% "akka-testkit" % "2.6.21" % Test
 libraryDependencies ++= Seq(
   "org.testcontainers" % "postgresql" % "1.21.3" % Test,
   "com.typesafe.akka" %% "akka-stream-testkit" % "2.6.21" % Test)
+libraryDependencies ++= Seq(
+  "io.prometheus" % "simpleclient_hotspot" % "0.16.0",
+  "io.prometheus" % "simpleclient_common" % "0.16.0",
+  "io.opentelemetry" % "opentelemetry-api" % "1.46.0")

@@ -52,3 +52,6 @@ See docs/architecture/resilience.md for breaker thresholds, retries and timeout 
 
 ## M10
 See docs/operations/testing.md for integration, coverage and load commands.
+
+## M11
+See docs/operations/telemetry.md for Prometheus, Grafana and OpenTelemetry agent setup.

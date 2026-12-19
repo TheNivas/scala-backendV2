@@ -9,3 +9,4 @@
 - M08 PostgreSQL owns jobs, upload chunks and processed rows. Akka Streams batches at most 500 rows per transaction. At-least-once recovery uses fenced writes.
 - M09 See docs/architecture/resilience.md for breaker thresholds, retries and timeout behavior.
 - M10 See docs/operations/testing.md for integration, coverage and load commands.
+- M11 See docs/operations/telemetry.md for Prometheus, Grafana and OpenTelemetry agent setup.

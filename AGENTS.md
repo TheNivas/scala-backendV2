@@ -20,3 +20,5 @@ M08 — compile, Test:compile and 6 tests passed including 100000-row import and
 M09 — compile, Test:compile and 7 tests passed including closed, open, half-open and recovery transitions.
 
 M10 — Formatting, compile and Test:compile passed. 8 tests passed including lease recovery, 1 Docker suite canceled. Coverage reported separately. Load run pending.
+
+M11 — compile, Test:compile, 9 tests passed including metrics authorization. Docker suite canceled. Live trace export, DB pool metrics and dashboard validation pending.

@@ -16,6 +16,7 @@ class JobsDao @Inject() (p: DatabaseConfigProvider)(implicit ec: ExecutionContex
     slick.jdbc.SetParameter((b, p) => p.setBytes(b))
   private implicit val getBytes: slick.jdbc.GetResult[Array[Byte]] = slick.jdbc.GetResult(_.nextBytes())
   private val worker = UUID.randomUUID().toString
+  def backlog() = db.run(sql"select count(*) from jobs where state='QUEUED'".as[Long].head)
   def chunk(ref: String, n: Long, data: Array[Byte]) =
     db.run(sqlu"insert into chunks(ref,seq,data) values ($ref::uuid,$n,$data)")
   def cleanup() = db.run(sqlu"""delete from chunks c where created < now()-interval '1 hour'

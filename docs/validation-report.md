@@ -20,3 +20,5 @@ M09 — compile, Test:compile and 7 tests passed including closed, open, half-op
 M10 scoverage 2.3.1 reported 50.84% statement and 33.68% branch coverage with eight passing suites and one Docker-gated cancellation. This is an intermediate measurement. The Testcontainers check requires CONTAINERS=true and Docker. No k6 results were collected.
 
 M10 — Formatting, compile and Test:compile passed. 8 tests passed including lease recovery, 1 Docker suite canceled. Coverage reported separately. Load run pending.
+
+M11 — compile, Test:compile, 9 tests passed including metrics authorization. Docker suite canceled. Live trace export, DB pool metrics and dashboard validation pending.
