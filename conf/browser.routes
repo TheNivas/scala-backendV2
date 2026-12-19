@@ -1,0 +1,9 @@
+# oidcLogin | No input -> 303 with browser binding. Start PKCE authorization.
+GET /login controllers.Browser.login
+# oidcCallback | code, state, binding cookie -> 303 with new session cookie.
+GET /callback controllers.Browser.callback
+# browserProfile | Session cookie -> BrowserIdentity. Resolve the local session.
+GET /me controllers.Browser.me
+# browserLogout | Session cookie and exact Origin -> 204. Revoke locally.
++ nocsrf
+POST /logout controllers.Browser.logout

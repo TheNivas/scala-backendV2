@@ -76,7 +76,7 @@ class PostgresSpec extends AnyFunSuite {
         runJob(await(jobs.enqueue(owner, "EXPORT", imported, "out")).getOrElse(fail()))
         assert(domain.Jobs.csv("k", "=1").startsWith("k,'="))
         val roles = app.injector.instanceOf[repositories.Roles]
-        assert(await(roles.grants(u.id)) == Set("profile.read", "jobs.own"))
+        assert(await(roles.grants(u.id)) == Set("profile.read", "jobs.own", "uploads.own"))
         assert(!await(roles.change(u.id, u.id, "admin", true)))
         assert(!await(roles.change(u.id, UUID.randomUUID(), "operator", true)))
         val sessions = app.injector.instanceOf[repositories.Sessions]

@@ -1,0 +1,11 @@
+# presignUpload | Bearer, UploadRequest -> UploadGrant. Reserve an immutable object.
++ nocsrf
+POST /presign controllers.Uploads.presign
+# putUpload | Single-use signature, Content-Length, binary -> UploadReceipt.
++ nocsrf
+PUT /:id controllers.Uploads.put(id:java.util.UUID)
+# downloadUpload | Owner bearer, UUID -> attachment with verified SHA-256.
+GET /:id controllers.Uploads.download(id:java.util.UUID)
+# importUpload | Owner bearer, UUID -> JobReceipt. Queue one CSV import.
++ nocsrf
+POST /:id/import controllers.Uploads.submit(id:java.util.UUID)

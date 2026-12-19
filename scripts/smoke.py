@@ -1,4 +1,4 @@
-import os,json,urllib.request as u,secrets,time
+import hashlib,os,json,urllib.request as u,secrets,time
 def call(path,data=None,token=None):
     headers={'Content-Type':'application/json' if isinstance(data,dict) else 'text/csv','Idempotency-Key':secrets.token_hex(16)}
     if token:headers['Authorization']='Bearer '+token
@@ -21,4 +21,12 @@ loc=run('/api/v1/jobs',b'a,42\nb,=formula\n')
 out=run('/api/v1/jobs?source='+loc.split('/')[-1],b'')
 assert call(out+'/download',token=access)==b"a,42\r\nb,'=formula\r\n"
 assert b'platform_queued 0.0' in call('/metrics',token=os.environ['METRICS_TOKEN'])
+csv=b'a,42\nb,=formula\n'
+grant=json.loads(call('/api/v1/uploads/presign',dict(size=len(csv),sha256=hashlib.sha256(csv).hexdigest()),access))
+upload=u.Request(grant['url'],csv,{'Content-Type':grant['contentType']},method='PUT')
+with u.urlopen(upload,timeout=10) as response:
+    assert response.status==201
+path='/api/v1/uploads/'+grant['id']
+assert call(path,token=access)==csv
+run(path+'/import',b'')
 print('smoke passed')

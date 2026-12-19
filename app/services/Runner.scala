@@ -16,6 +16,7 @@ import scala.util.control.NonFatal
 @Singleton
 class Runner @Inject() (
     db: JobsDao,
+    storage: UploadStorage,
     workers: Workers,
     system: ActorSystem,
     life: ApplicationLifecycle,
@@ -42,8 +43,8 @@ class Runner @Inject() (
     val records =
       if (l.kind == "EXPORT") rows(l.ref)
       else {
-        Source
-          .unfoldAsync(0L)(n => db.input(l.ref, n).map(_.map(bytes => (n + 1, ByteString(bytes)))))
+        storage
+          .read(l.ref)
           .via(Framing.delimiter(ByteString("\n"), 4096, allowTruncation = true))
           .map(_.utf8String)
           .groupedWithin(250, 250.millis)

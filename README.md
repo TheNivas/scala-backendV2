@@ -2,7 +2,7 @@
 All thirteen milestones have source checkpoints. Acceptance remains partial. See [acceptance tracker](docs/milestones.md) and [validation](docs/validation-report.md). Keep development services on loopback.
 
 ![System architecture](docs/images/platform-1.svg)
-Use JDK 21 and sbt 1.10.7. Copy .env.example to .env, fill secrets independently with openssl rand -hex 32 (use openssl rand -base64 32 for JWT_SECRET_BASE64), then run
+Use JDK 21 and sbt 1.10.7. Copy .env.example to .env, leave the upload origin and byte limits at their local defaults, fill secrets independently with openssl rand -hex 32 (use openssl rand -base64 32 for JWT_SECRET_BASE64), then run
 
 ```sh
 set -a
@@ -44,6 +44,43 @@ Bootstrap one independently verified account via scripts/bootstrap.sql as databa
 
 ## Rate limiting
 Redis 7 is required for API traffic. Set REDIS_URI for the application and REDIS_SERVER to a local redis-server executable for tests. Auth uses IP buckets and API traffic uses verified subject or IP. Both fail closed. Tune limits in application.conf.
+
+## Signed large-file uploads
+
+[Technical system design](docs/architecture/system-design.md) · [Code review](docs/code-review.md) · [Route index](docs/api/routes.md) · [OpenAPI](docs/api/openapi.yaml)
+
+Apply evolution 6 with the migration job before updating replicas. Configure UPLOAD_SIGNING_KEY with at least 32 random bytes encoded as hex and set UPLOAD_ORIGIN to the externally reachable API origin. Use HTTPS outside local development. Generate the upload key independently with openssl rand -hex 32. When no upload key is configured, the application can use PLAY_SECRET_KEY. Keep all replica keys consistent. The server signs a URL for PUT, validates the exact length and SHA-256 and stores bytes in PostgreSQL chunks. No S3 account is required.
+
+With ACCESS from the login example and a local file, use a Bash shell with jq, curl and shasum. The grant URL is a credential. Keep shell tracing disabled. The following example supplies it to curl on standard input.
+
+```bash
+set -euo pipefail
+API=http://localhost:9000
+FILE=input.csv
+SIZE=$(wc -c < "$FILE" | tr -d ' ')
+HASH=$(shasum -a 256 "$FILE" | awk '{print $1}')
+GRANT=$(jq -n --argjson size "$SIZE" --arg sha256 "$HASH" '{size:$size,sha256:$sha256}' |
+  curl -fsS -H "Authorization: Bearer $ACCESS" -H 'Content-Type: application/json' \
+    --data-binary @- "$API/api/v1/uploads/presign")
+ID=$(jq -er '.id' <<< "$GRANT")
+jq -er '"url = " + (.url | @json)' <<< "$GRANT" |
+  curl -fsS --config - -H 'Content-Type: application/octet-stream' --upload-file "$FILE"
+unset GRANT
+curl -fsS -H "Authorization: Bearer $ACCESS" "$API/api/v1/uploads/$ID" -o received.bin
+test "$(shasum -a 256 received.bin | awk '{print $1}')" = "$HASH"
+# Optional for files matching the CSV contract
+curl -fsS -X POST -H "Authorization: Bearer $ACCESS" "$API/api/v1/uploads/$ID/import"
+```
+
+| Setting | Default | Meaning |
+|---|---:|---|
+| UPLOAD_MAX_BYTES | 1073741824 | Maximum object size, 1 GiB |
+| UPLOAD_OWNER_BYTES | 4294967296 | Declared bytes retained per owner, 4 GiB |
+| uploads.concurrent | 4 | PUT streams admitted per replica |
+| Grant duration | 15 minutes | Time to start the single-use PUT |
+| Unlinked retention | 24 hours | Time to read a verified file or link it to a job |
+
+The job-enabled cleanup task reclaims expired reservations. Linked objects follow job retention. Uploading again after failure requires a new grant. Byte-range resume and direct S3 upload are future work. Disable reverse proxy body buffering for this route, align proxy limits with the configured size and redact signed queries from logs.
 
 ## Worker supervision
 Four supervised workers validate restricted CSV records. Bounded mailboxes drop overflow, callers time out after three seconds. Resume invalid input, restart unexpected exceptions, replace stopped children. Failed messages are never automatically replayed.
@@ -92,6 +129,6 @@ Each exported checkpoint has a source ZIP, full Git bundle and commit record und
 See [security-related dependency changes](docs/adr/002-image-dependencies.md) for version overrides.
 
 ## Local validation
-The Docker-enabled suite passed 11 tests with 67.00% statement and 48.82% branch coverage. The final application image passed the local Compose smoke scenario. The image scan covered HIGH and CRITICAL Ubuntu and Java findings. See docs/validation-report.md for commands, load samples, limitations and deployment checks.
+The Docker-enabled suite passed 13 tests after the upload changes. The earlier milestone coverage figures predate these changes. The final application image passed the local Compose smoke scenario. The image scan covered HIGH and CRITICAL Ubuntu and Java findings. See docs/validation-report.md for commands, load samples, limitations and deployment checks.
 
 The Play distribution ZIP is separate from the source ZIP. Native Packager excludes local historical documentation, environment and key files. Verify archive entries before release.

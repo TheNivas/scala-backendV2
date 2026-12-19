@@ -75,3 +75,6 @@ Multi-stage non-root Dockerfile, minimal runtime, configurable JVM memory, healt
 Final image dependency remediation and repeat verification passed on the local arm64 host. See docs/adr/002-image-dependencies.md. GitHub runner and real cluster gates remain open.
 
 M13 e066ae9. Release packaging follow-up recorded separately as FINAL to retain the original milestone checkpoints.
+
+## Post-M13 — Signed upload API and contract review
+Added modular routing, explicit endpoint contracts, evolution 6, server-side upload storage, single-use PUT grants and CSV job linking. The UPLOADS checkpoint records the full hash in the sibling .commit file. Docker-enabled compilation and 13 tests passed. Compose smoke and transactional reverse SQL validation passed. See docs/code-review.md for residual risks. S3 remains deferred.

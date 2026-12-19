@@ -60,7 +60,9 @@ class Api @Inject() (
       }
     }
   }
-  def role(id: java.util.UUID, name: String, grant: Boolean) = Action.async { r =>
+  def grant(id: java.util.UUID, name: String) = role(id, name, true)
+  def revoke(id: java.util.UUID, name: String) = role(id, name, false)
+  private def role(id: java.util.UUID, name: String, grant: Boolean) = Action.async { r =>
     access(r, "roles.write")(p =>
       roles.change(p.id, id, name, grant).map(ok => if (ok) NoContent else Forbidden)
     )

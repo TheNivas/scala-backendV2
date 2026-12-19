@@ -1,0 +1,36 @@
+# register | Registration -> TokenPair. Create a first-party account.
+POST /auth/register controllers.Api.register
+# login | Credentials -> TokenPair. Verify BCrypt credentials.
+POST /auth/login controllers.Api.login
+# refresh | RefreshToken -> TokenPair. Rotate once or revoke on reuse.
+POST /auth/refresh controllers.Api.refresh
+# logout | RefreshToken -> 204. Revoke the token family.
+POST /auth/logout controllers.Api.logout
+# profile | Bearer -> Profile. Read the caller's identity.
+GET /me controllers.Api.me
+# grantRole | Admin bearer, user UUID, role -> 204. Audit grant.
++ nocsrf
+PUT /users/:id/roles/:name controllers.Api.grant(id: java.util.UUID,name:String)
+# revokeRole | Admin bearer, user UUID, role -> 204. Audit revocation.
++ nocsrf
+DELETE /users/:id/roles/:name controllers.Api.revoke(id: java.util.UUID,name:String)
+# submitJob | Bearer, Idempotency-Key, CSV or source UUID -> JobReceipt.
++ nocsrf
+POST /jobs controllers.Jobs.submit(source:Option[java.util.UUID] ?= None)
+# listJobs | Bearer, offset, limit -> Job[]. Enforce owner scope.
+GET /jobs controllers.Jobs.list(offset:Int ?= 0,limit:Int ?= 25)
+# getJob | Bearer, UUID -> Job. Read persisted state.
+GET /jobs/:id controllers.Jobs.detail(id:java.util.UUID)
+# jobProgress | Bearer, UUID -> Progress. Count committed rows.
+GET /jobs/:id/progress controllers.Jobs.progress(id:java.util.UUID)
+# jobErrors | Bearer, UUID -> string[]. Return sanitized failure information.
+GET /jobs/:id/errors controllers.Jobs.errors(id:java.util.UUID)
+# downloadJob | Bearer, UUID -> CSV. Stream a completed export.
+GET /jobs/:id/download controllers.Jobs.download(id:java.util.UUID)
+# cancelJob | Bearer, UUID -> 204. Fence queued or running work.
++ nocsrf
+POST /jobs/:id/cancel controllers.Jobs.cancel(id:java.util.UUID)
+# retryJob | Bearer, UUID -> 204. Requeue a failed job.
++ nocsrf
+POST /jobs/:id/retry controllers.Jobs.retry(id:java.util.UUID)
+-> /uploads uploads.Routes

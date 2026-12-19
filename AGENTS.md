@@ -31,3 +31,5 @@ Read docs/validation-report.md for current evidence. Earlier entries above descr
 M13 includes an ADR on dependency security overrides. The full test run requires containers and local native postgres test binaries, plus REDIS_SERVER on this host. Check the final report and remaining limitations before changing the release status. Preserve the external checkpoint directory.
 
 Before exporting a distribution inspect unzip -Z1 target/universal/*.zip. Native Packager can include ignored root README variants. Keep the Universal mapping exclusion and verify both stage and dist.
+
+The post-M13 upload release adds evolution 6. Keep conf/routes, the three mounted .routes files, docs/api/routes.md and docs/api/openapi.yaml synchronized. Run RouteContractSpec and UploadSpec plus the Docker-enabled suite. Never log signed URLs. Read docs/architecture/system-design.md and docs/code-review.md for current limits. Avoid overlapping legacy cleanup workers with new uploads.
