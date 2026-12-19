@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk-jammy AS build
+FROM eclipse-temurin:25-jdk-jammy AS build
 WORKDIR /src
 ADD https://repo.maven.apache.org/maven2/org/scala-sbt/sbt-launch/1.10.7/sbt-launch-1.10.7.jar /tmp/sbt.jar
 COPY project project
@@ -7,7 +7,7 @@ COPY app app
 COPY conf conf
 RUN --mount=type=cache,target=/root/.cache/coursier --mount=type=cache,target=/root/.sbt java -Dsbt.override.build.repos=true -Dsbt.repository.config=project/repositories -jar /tmp/sbt.jar stage
 
-FROM eclipse-temurin:21-jre-jammy
+FROM eclipse-temurin:25-jre-jammy
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /srv
 COPY --from=build /src/target/universal/stage/ ./

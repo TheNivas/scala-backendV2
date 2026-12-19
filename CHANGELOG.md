@@ -25,3 +25,7 @@ Added optional S3 uploads, signed single and multipart PUTs, server-proxied part
 - Added typed privilege checks over a static catalog, lifted role queries, upload ownership checks, typed DTOs and inline OpenAPI contracts.
 - Added capped Redis device sessions and list/revoke operations. This upgrade requires a new first-party login.
 - Added per-job actors, bounded claim admission, parallel fenced upserts, ordered progress updates, W3C tracing and rolling access, application and error logs.
+
+## Java 25 LTS
+
+Switched .java-version, the CI JDK and both Temurin container stages to Java 25. Updated local setup and testing instructions. Java 27 can remain installed alongside the project JDK.

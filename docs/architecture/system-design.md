@@ -41,7 +41,7 @@ This is the deployment design. Compose binds development ports to loopback and o
 
 | Component | Role and benefit | Alternative and cost of this choice |
 |---|---|---|
-| Scala 2.13.18, Java 21, sbt 1.10.7 | Immutable case classes, typed errors, Futures, JVM tooling and reproducible dependency resolution | Scala 3 would require verifying Play plugins, macros and binary dependencies. Futures require explicit cancellation of underlying work. |
+| Scala 2.13.18, Java 25, sbt 1.10.7 | Immutable case classes, typed errors, Futures, JVM tooling and reproducible dependency resolution | Scala 3 would require verifying Play plugins, macros and binary dependencies. Futures require explicit cancellation of underlying work. |
 | Play 2.9.12, Guice, Play JSON and WS | Compiled routes, injected controllers, streaming request bodies and asynchronous OIDC HTTP requests | A lower-level HTTP library gives more direct transport control but requires wiring routing, lifecycle and filters. Guice wiring failures surface at startup. |
 | PostgreSQL 16 and JDBC 42.7.15 | Foreign keys, unique constraints, MVCC and row locking protect account, upload and job invariants | A document database can simplify flexible payload storage but would move more cross-entity consistency into application code. Blob traffic increases WAL and backup sizes. |
 | Slick 3.6.0, Play Slick 5.4.0, HikariCP 6.2.1 | Typed user table mapping, composable transactions, bounded JDBC workers and connections | Raw JDBC exposes more driver options. The DAO uses SQL for conditional updates and locking and a prepared JDBC batch inside SimpleDBIO for row writes. |

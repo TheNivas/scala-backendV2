@@ -12,31 +12,27 @@ This Mac was checked on 2026-12-19. Versions may change after updates.
 | Colima | 0.10.3, stopped at inspection |
 | Docker CLI / Compose / Buildx | 29.10.2 / 5.8.1 / 0.39.1 |
 | Lazydocker | 0.25.2 |
-| Java | Microsoft 11.0.33.1 default, Zulu 21.0.13.1 cached by Coursier, Homebrew 27.0.1.1 |
+| Java | Homebrew OpenJDK 25 LTS default, OpenJDK 27.0.1.1 retained |
 | Scala / sbt | Host Scala 3.10.1 and Homebrew sbt 2.1.3. Project uses Scala 2.13.18 and sbt 1.10.7 |
 | jq / Python / curl / openssl | 1.7.1-apple / 3.9.6 / 8.7.1 / LibreSSL 3.3.6 |
 
-On a fresh Mac, install missing tools with Homebrew. Skip this block on the checked Mac if using cached Java 21.
+On a fresh Mac, install missing tools with Homebrew.
 
 ```sh
-brew install colima docker docker-compose docker-buildx lazydocker sbt openjdk@21 jq
+brew install colima docker docker-compose docker-buildx lazydocker sbt openjdk@25 jq
 ```
 
-If Compose or Buildx is missing from the Docker CLI, see [plugin setup](README.md#macos-with-colima-and-linux-docker). Use sbt for the project compiler. Select JDK 21 in each sbt terminal.
+If Compose or Buildx is missing from the Docker CLI, see [plugin setup](README.md#macos-with-colima-and-linux-docker). Use sbt for the project compiler. Select JDK 25 in each sbt terminal.
 
 ```sh
 cd ~/Downloads/scala-backend-platform
-if [ -x "$(brew --prefix)/opt/openjdk@21/bin/java" ]; then
-  export JAVA_HOME="$(brew --prefix)/opt/openjdk@21"
-else
-  export JAVA_HOME="$(find "$HOME/Library/Caches/Coursier/arc" -path '*zulu21*/bin/java' -print -quit | sed 's,/bin/java$,,')"
-fi
+export JAVA_HOME="$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home"
 export PATH="$JAVA_HOME/bin:$PATH"
 java -version
 javac -version
 ```
 
-Confirm both versions start with 21 before proceeding. If the cache has been cleared, install openjdk@21 and repeat the selection.
+Confirm both versions start with 25. For IntelliJ, select the same JDK as both the Project SDK and the sbt JVM. Keep Homebrew’s unversioned openjdk formula for Scala and sbt. To run one command on Java 27 on this Mac, use `/opt/homebrew/opt/openjdk/bin/java -version`.
 
 ## 2. Start Colima and configure Testcontainers
 
@@ -348,4 +344,4 @@ colima stop
 unset DOCKER_HOST TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE TESTCONTAINERS_HOST_OVERRIDE CONTAINERS
 ```
 
-For daily development, select Java 21, start Colima, source the helper and .env, then repeat the local development commands in section 4. See the [route catalog](docs/api/routes.md), [OpenAPI](docs/api/openapi.yaml) and [system design](docs/architecture/system-design.md).
+For daily development, select Java 25, start Colima, source the helper and .env, then repeat the local development commands in section 4. See the [route catalog](docs/api/routes.md), [OpenAPI](docs/api/openapi.yaml) and [system design](docs/architecture/system-design.md).

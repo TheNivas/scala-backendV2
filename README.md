@@ -4,7 +4,7 @@
 All thirteen milestones have source checkpoints. Acceptance remains partial. See [acceptance tracker](docs/milestones.md) and [validation](docs/validation-report.md). Keep development services on loopback.
 
 ![System architecture](docs/images/platform-1.svg)
-Use JDK 21 and sbt 1.10.7. Copy .env.example to .env, leave the upload origin and byte limits at their local defaults, fill secrets independently with openssl rand -hex 32 (use openssl rand -base64 32 for JWT_SECRET_BASE64), then run
+Use JDK 25 and sbt 1.10.7. Copy .env.example to .env, leave the upload origin and byte limits at their local defaults, fill secrets independently with openssl rand -hex 32 (use openssl rand -base64 32 for JWT_SECRET_BASE64), then run
 
 ```sh
 set -a
@@ -151,7 +151,7 @@ docker buildx version
 lazydocker
 ```
 
-Source the helper in each terminal before starting sbt or Docker. On macOS it clears DOCKER_CONTEXT in that shell, sets DOCKER_HOST to `unix://$HOME/.colima/default/docker.sock`, TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE to `/var/run/docker.sock` inside the VM and TESTCONTAINERS_HOST_OVERRIDE to `127.0.0.1` for forwarded ports. Set COLIMA_PROFILE before sourcing for a named profile. On Linux use Docker Engine with Compose and Buildx. The helper preserves Linux socket settings. It runs docker info and enables CONTAINERS=true on both systems. Keep Ryuk enabled. Run `sbt test` with Java 21. Testcontainers starts disposable PostgreSQL, Redis, Keycloak and Moto instances independently of Compose.
+Source the helper in each terminal before starting sbt or Docker. On macOS it clears DOCKER_CONTEXT in that shell, sets DOCKER_HOST to `unix://$HOME/.colima/default/docker.sock`, TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE to `/var/run/docker.sock` inside the VM and TESTCONTAINERS_HOST_OVERRIDE to `127.0.0.1` for forwarded ports. Set COLIMA_PROFILE before sourcing for a named profile. On Linux use Docker Engine with Compose and Buildx. The helper preserves Linux socket settings. It runs docker info and enables CONTAINERS=true on both systems. Keep Ryuk enabled. Run `sbt test` with Java 25. Testcontainers starts disposable PostgreSQL, Redis, Keycloak and Moto instances independently of Compose.
 
 Start only the services you need. Redis alone requires no .env. For PostgreSQL set POSTGRES_PASSWORD. Identity requires OIDC_CLIENT_SECRET and KEYCLOAK_ADMIN_PASSWORD. Monitoring requires GRAFANA_PASSWORD and exported METRICS_TOKEN.
 
