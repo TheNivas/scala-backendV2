@@ -1,11 +1,82 @@
-# presignUpload | Bearer, UploadRequest -> UploadGrant. Reserve an immutable object.
+###
+### operationId: "presignUpload"
+### tags: ["Uploads"]
+### summary: "Reserve upload"
+### description: "Requires uploads.own. Four active reservations per owner and a default 4 GiB reservation budget. Grant expires in 900 seconds."
+### security: [{"bearer": []}]
+### parameters: []
+### requestBody: {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UploadRequest"}}}}
+### responses:
+###   "201": {"description": "Reserve upload", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UploadGrant"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "413": {"description": "Size limit exceeded", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "415": {"description": "Unsupported media type or encoding", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "422": {"description": "Validation, length or checksum failed", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 + nocsrf
 POST /presign controllers.Uploads.presign
-# putUpload | Single-use signature, Content-Length, binary -> UploadReceipt.
+###
+### operationId: "putUpload"
+### tags: ["Uploads"]
+### summary: "Store raw bytes"
+### description: "Use the returned URL as issued, without an access JWT. No multipart or Content-Encoding. Claim is single use even on checksum failure."
+### security: [{"signature": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}, {"name": "expires", "in": "query", "schema": {"type": "integer", "format": "int64", "description": "UTC Unix seconds, claim before this instant"}, "description": "Signed expiry", "required": true}, {"name": "Content-Length", "in": "header", "schema": {"type": "integer", "format": "int64"}, "description": "Must match the requested size if supplied", "required": false}]
+### requestBody: {"required": true, "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}
+### responses:
+###   "201": {"description": "Store raw bytes", "headers": {"Location": {"description": "URL of created or existing resource", "schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UploadReceipt"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "408": {"description": "Transfer deadline exceeded", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "409": {"description": "Conflict with current state", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "413": {"description": "Size limit exceeded", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "415": {"description": "Unsupported media type or encoding", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "422": {"description": "Validation, length or checksum failed", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 + nocsrf
 PUT /:id controllers.Uploads.put(id:java.util.UUID)
-# downloadUpload | Owner bearer, UUID -> attachment with verified SHA-256.
+###
+### operationId: "downloadUpload"
+### tags: ["Uploads"]
+### summary: "Download attachment"
+### description: "Only the owner can read a verified object. Unlinked uploads expire after 24 hours."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}]
+### responses:
+###   "200": {"description": "Download attachment", "headers": {"Content-Disposition": {"description": "Attachment with generated filename", "schema": {"type": "string"}}, "X-Checksum-SHA256": {"description": "Lowercase digest", "schema": {"type": "string"}}}, "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "404": {"description": "Resource unavailable to this caller", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /:id controllers.Uploads.download(id:java.util.UUID)
-# importUpload | Owner bearer, UUID -> JobReceipt. Queue one CSV import.
+###
+### operationId: "importUpload"
+### tags: ["Uploads"]
+### summary: "Process uploaded CSV"
+### description: "Requires uploads.own and jobs.own. Repeated submissions return the same job. CSV validation is asynchronous."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}]
+### responses:
+###   "202": {"description": "Process uploaded CSV", "headers": {"Location": {"description": "URL of created or existing resource", "schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/JobReceipt"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "404": {"description": "Resource unavailable to this caller", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 + nocsrf
 POST /:id/import controllers.Uploads.submit(id:java.util.UUID)

@@ -16,7 +16,13 @@ case object Invalid extends Denial
 case class Pair(access: String, refresh: String) { override def toString = "Pair(redacted)" }
 
 @Singleton
-class Auth @Inject() (users: Users, store: Refresh, tokens: Tokens, life: ApplicationLifecycle)(implicit
+class Auth @Inject() (
+    users: Users,
+    store: Refresh,
+    tokens: Tokens,
+    sessions: RedisSessionService,
+    life: ApplicationLifecycle
+)(implicit
     ec: ExecutionContext
 ) {
   private val pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.SECONDS, new ArrayBlockingQueue[Runnable](16))
@@ -25,8 +31,12 @@ class Auth @Inject() (users: Users, store: Refresh, tokens: Tokens, life: Applic
   private lazy val dummy = BCrypt.hashpw(Opaque.fresh(), BCrypt.gensalt(12))
   private def pair(u: User): Future[Either[Denial, Pair]] = {
     val raw = Opaque.fresh()
-    val jwt = tokens.issue(u.id)
-    store.start(u.id, Opaque.digest(raw)).map(_ => Right(Pair(jwt, raw)))
+    val id = AccessIdentity(u.id, UUID.randomUUID(), UUID.randomUUID())
+    val jwt = tokens.sign(id)
+    store
+      .start(u.id, Opaque.digest(raw), id.sid)
+      .flatMap(_ => sessions.open(id))
+      .map(ok => if (ok) Right(Pair(jwt, raw)) else Left(Invalid))
   }
   def register(email: String, name: String, password: String) = Future {
     BCrypt.hashpw(password, BCrypt.gensalt(12))
@@ -46,12 +56,27 @@ class Auth @Inject() (users: Users, store: Refresh, tokens: Tokens, life: Applic
       case None    => Future.successful(Left(Invalid))
     }
   }
-  def rotate(raw: String) = {
+  def rotate(raw: String): Future[Either[Denial, Pair]] = {
+    val digest = Opaque.digest(raw)
     val next = Opaque.fresh()
-    store.consume(Opaque.digest(raw), Some(Opaque.digest(next))).map {
-      case Some(id) => Right(Pair(tokens.issue(id), next))
-      case None     => Left(Invalid)
+    store.family(digest).flatMap {
+      case None => Future.successful(Left(Invalid))
+      case Some((owner, sid)) =>
+        store.consume(digest, Some(Opaque.digest(next))).flatMap {
+          case Some(uid) if uid == owner =>
+            val id = AccessIdentity(owner, sid, UUID.randomUUID())
+            sessions.rotate(id).flatMap {
+              case true  => Future.successful(Right(Pair(tokens.sign(id), next)))
+              case false => store.revoke(owner, sid).map(_ => Left(Invalid))
+            }
+          case _ => sessions.revoke(owner, sid).map(_ => Left(Invalid))
+        }
     }
   }
-  def logout(raw: String) = store.consume(Opaque.digest(raw), None)
+  def revoke(owner: UUID, sid: UUID) =
+    sessions.revoke(owner, sid).flatMap(ok => store.revoke(owner, sid).map(_ => ok))
+  def logout(raw: String) = store.family(Opaque.digest(raw)).flatMap {
+    case Some((owner, sid)) => revoke(owner, sid)
+    case None               => Future.successful(false)
+  }
 }

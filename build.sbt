@@ -1,12 +1,12 @@
 name := "scala-backend-platform"
 version := "0.1.0"
-scalaVersion := "2.13.16"
+scalaVersion := "2.13.18"
 enablePlugins(PlayScala)
 libraryDependencies ++= Seq(guice, ws,
   "com.typesafe.akka" %% "akka-actor" % "2.6.21",
   "com.typesafe.akka" %% "akka-stream" % "2.6.21",
   "org.scalatest" %% "scalatest" % "3.2.19" % Test)
-libraryDependencies += "com.typesafe.play" %% "play-test" % "2.9.7" % Test
+libraryDependencies += "com.typesafe.play" %% "play-test" % "2.9.12" % Test
 Test / parallelExecution := false
 libraryDependencies ++= Seq(
   "com.typesafe.play" %% "play-slick" % "5.4.0",
@@ -55,4 +55,9 @@ libraryDependencies ++= Seq(
     .exclude("software.amazon.awssdk", "apache-client"),
   "software.amazon.awssdk" % "url-connection-client" % awsSdkVersion,
   "software.amazon.awssdk" % "sts" % awsSdkVersion exclude("software.amazon.awssdk", "netty-nio-client") exclude("software.amazon.awssdk", "apache-client")
+)
+
+// Keep the Play Slick transitive JDBC modules on the framework patch level.
+dependencyOverrides ++= Seq("play-jdbc-api", "play-jdbc-evolutions").map(
+  module => "com.typesafe.play" %% module % "2.9.12"
 )

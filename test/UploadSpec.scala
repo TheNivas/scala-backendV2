@@ -15,11 +15,13 @@ import scala.util.Using
 
 class UploadSpec extends AnyFunSuite {
   test("signed PUT streams beyond 32 MiB, verifies integrity and publishes once to its owner") {
+    val cache = new TestRedis
     val pg = EmbeddedPostgres.builder().start()
     val file = Files.createTempFile("platform-test", ".bin")
     try {
       val app = new GuiceApplicationBuilder()
         .configure(
+          "limits.uri" -> cache.uri,
           "play.filters.disabled" -> Seq("controllers.Throttle"),
           "jobs.enabled" -> false,
           "uploads.signingKey" -> services.Opaque.fresh(),
@@ -45,7 +47,7 @@ class UploadSpec extends AnyFunSuite {
               )
               .isRight
           )
-          "Bearer " + tokens.issue(id)
+          cache.bearer(app, id)
         }
         val owner = account()
         val other = account()
@@ -129,6 +131,6 @@ class UploadSpec extends AnyFunSuite {
         assert(grant(1L, sum).statusCode() == 429)
         assert((Json.parse(result.body()) \ "state").as[String] == "COMPLETED")
       }
-    } finally { Files.deleteIfExists(file); pg.close() }
+    } finally { cache.stop(); Files.deleteIfExists(file); pg.close() }
   }
 }

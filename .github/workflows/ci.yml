@@ -22,7 +22,7 @@ jobs:
           java-version: '21'
           cache: sbt
       - uses: sbt/setup-sbt@beacdfe1943306088b34acbf9626a3f7b5da9011
-      - run: sudo apt-get update && sudo apt-get install -y redis-server
+      - run: python3 scripts/route-contracts.py --check
       - run: sbt -batch clean scalafmtCheckAll compile Test/compile test evicted
       - run: sbt -batch clean coverage test coverageReport
       - run: sbt -batch clean dist

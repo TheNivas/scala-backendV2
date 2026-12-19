@@ -82,3 +82,7 @@ Added modular routing, explicit endpoint contracts, evolution 6, server-side upl
 ## S3 and portable container follow-up
 
 Implemented direct proxy, presigned single PUT, mixed multipart transfers, completion, abort, cleanup and shared downloads/imports. Added evolution 7, route contracts, local Moto and selective Compose profiles. Java 21 compile, test compilation, 14 tests with zero cancellations, formatting, stage, dist and Colima Compose smoke passed. AWS staging and independent Linux-host validation remain open. The sibling platform-artifacts/S3-*.commit records the full checkpoint hash.
+
+## Platform follow-up after 5f81a2c
+
+Implemented hybrid Slick persistence, the Role and Privilege catalog, composable authentication and authorization checks, storage-key ownership validation, typed JSON bodies, 35 inline YAML operation blocks, per-job supervision, claim admission, parallel batch upserts with ordered progress, Redis device sessions, W3C context and rolling logs. See docs/validation-report.md for version selection and measured gates. 18 tests passed on Colima in both clean and instrumented runs. Compose smoke including GET /api/v1/sessions passed. Recovery artifacts use the sibling platform-artifacts/Platform-*.commit record and matching ZIP and bundle. Live exporter, AWS, Kubernetes and standalone Linux-host checks remain open.

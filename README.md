@@ -16,7 +16,7 @@ curl -i http://localhost:9000/ready
 
 Use -Dconfig.resource=production.conf with PLAY_SECRET_KEY and APP_HOST outside development. Play manages coordinated shutdown on TERM.
 
-Build with Scala 2.13.16, Play 2.9.7 and Akka 2.6.21. See [version selection](docs/adr/001-runtime.md).
+Build with Scala 2.13.18, Play 2.9.12 and Akka 2.6.21. See [version selection](docs/adr/001-runtime.md).
 
 ## Persistence
 PostgreSQL 16 uses Play Slick 5.4.0 with HikariCP and PostgreSQL JDBC 42.7.15. For host development use docker compose --profile identity up -d postgres redis keycloak instead of the full profile. Run sbt "runMain Migrate" and then sbt run with environment variables exported. Keep migrations off on replicas. Set DATABASE_URL, DATABASE_USER and DATABASE_PASSWORD to override local settings. Readiness runs SELECT 1.
@@ -169,3 +169,22 @@ See [Colima](https://github.com/abiosoft/colima) and [Testcontainers runtime con
 ## S3 uploads
 
 Apply evolution 7 before rolling out the new API and workers. S3 defaults to disabled. Set S3_ENABLED=true, AWS_REGION and S3_BUCKET with workload credentials. See the [S3 guide](docs/api/s3.md) for examples, permissions, multipart recovery and the local emulator. The [route catalog](docs/api/routes.md) and [OpenAPI contract](docs/api/openapi.yaml) include request and response types.
+
+## API devices and deployment compatibility
+
+**Plan for first-party users to sign in again during this upgrade.** Old access tokens lack the sid claim. Old refresh families have no registered Redis device. Drain earlier replicas before switching traffic, since they do not enforce device revocation. Browser OIDC sessions remain separate.
+
+Each login or registration creates one device session. Set MAX_DEVICES from 1 to 100, default 5. Opening a sixth session evicts the least recently issued or refreshed device. Refresh replaces both tokens. Serialize refresh attempts and discard the previous pair. Logout, reuse or device removal blocks further access through that session.
+
+| Method | Route | Response |
+|---|---|---|
+| GET | /api/v1/sessions | 200 with an array of id and current fields |
+| DELETE | /api/v1/sessions/{id} | 204 for an owned session, 404 for an absent or foreign one |
+
+Both require a valid API bearer and profile.read. Redis is mandatory for bearer authentication. Losing session state forces another login. Keep Redis private and dedicated to trusted applications. This implementation targets a single Redis primary. See [architecture](docs/architecture/system-design.md) for recovery and transaction boundaries.
+
+## Development contracts and diagnostics
+
+Change docs/api/openapi.yaml and the appropriate Play router, then run `python3 scripts/route-contracts.py` to refresh the inline ### YAML blocks. CI runs the generator with --check. Keep docs/api/routes.md synchronized.
+
+Set LOG_DIR to a writable directory private to the service. Logback defaults to platform-logs under the JVM temporary directory. See [telemetry](docs/operations/telemetry.md) for file retention, trace identifiers and operational limits.

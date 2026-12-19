@@ -1,9 +1,61 @@
-# oidcLogin | No input -> 303 with browser binding. Start PKCE authorization.
+###
+### operationId: "oidcLogin"
+### tags: ["Browser"]
+### summary: "Begin Keycloak login"
+### description: "Creates a browser-bound five-minute transaction and S256 challenge."
+### security: []
+### parameters: []
+### responses:
+###   "303": {"description": "Begin Keycloak login", "headers": {"Location": {"description": "Authorization endpoint", "schema": {"type": "string"}}, "Set-Cookie": {"description": "HttpOnly binding", "schema": {"type": "string"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /login controllers.Browser.login
-# oidcCallback | code, state, binding cookie -> 303 with new session cookie.
+###
+### operationId: "oidcCallback"
+### tags: ["Browser"]
+### summary: "Finish login"
+### description: "Consumes one state and validates the identity token before setting a session."
+### security: [{"binding": []}]
+### parameters: [{"name": "code", "in": "query", "schema": {"type": "string"}, "description": "One-time authorization code", "required": true}, {"name": "state", "in": "query", "schema": {"type": "string"}, "description": "Returned state", "required": true}]
+### responses:
+###   "303": {"description": "Finish login", "headers": {"Location": {"description": "Local browser profile", "schema": {"type": "string"}}, "Set-Cookie": {"description": "HttpOnly session, eight hours", "schema": {"type": "string"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /callback controllers.Browser.callback
-# browserProfile | Session cookie -> BrowserIdentity. Resolve the local session.
+###
+### operationId: "browserProfile"
+### tags: ["Browser"]
+### summary: "Resolve session"
+### description: "Looks up a hashed opaque session identifier."
+### security: [{"session": []}]
+### parameters: []
+### responses:
+###   "200": {"description": "Resolve session", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BrowserIdentity"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /me controllers.Browser.me
-# browserLogout | Session cookie and exact Origin -> 204. Revoke locally.
+###
+### operationId: "browserLogout"
+### tags: ["Browser"]
+### summary: "End local session"
+### description: "Requires the configured browser origin. Keycloak SSO persists."
+### security: [{"session": []}]
+### parameters: [{"name": "Origin", "in": "header", "schema": {"type": "string"}, "description": "Exact browser origin", "required": true}]
+### responses:
+###   "204": {"description": "End local session", "headers": {}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 + nocsrf
 POST /logout controllers.Browser.logout

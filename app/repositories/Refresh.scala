@@ -8,14 +8,26 @@ import slick.jdbc.PostgresProfile
 import slick.jdbc.PostgresProfile.api._
 
 trait Refresh {
-  def start(owner: UUID, digest: String): Future[Unit]
+  def start(owner: UUID, digest: String, family: UUID = UUID.randomUUID()): Future[Unit]
+  def family(digest: String): Future[Option[(UUID, UUID)]]
+  def revoke(owner: UUID, sid: UUID): Future[Int]
   def consume(digest: String, next: Option[String]): Future[Option[UUID]]
 }
 @Singleton
 class RefreshDao @Inject() (p: DatabaseConfigProvider)(implicit ec: ExecutionContext) extends Refresh {
   private val db = p.get[PostgresProfile].db
-  def start(owner: UUID, digest: String) = {
-    val f = UUID.randomUUID().toString
+  def family(digest: String) = db
+    .run(
+      sql"""select f.owner_id::text,f.id::text from refresh_tokens t join families f on f.id=t.family where t.digest=$digest"""
+        .as[(String, String)]
+        .headOption
+    )
+    .map(_.map { case (a, b) => UUID.fromString(a) -> UUID.fromString(b) })
+  def revoke(owner: UUID, sid: UUID) = db.run(
+    sqlu"""update families set revoked=true where owner_id=${owner.toString}::uuid and id=${sid.toString}::uuid"""
+  )
+  def start(owner: UUID, digest: String, family: UUID) = {
+    val f = family.toString
     db.run(
       (sqlu"insert into families(id,owner_id) values ($f::uuid,${owner.toString}::uuid)" andThen
         sqlu"insert into refresh_tokens(digest,family) values ($digest,$f::uuid)").transactionally

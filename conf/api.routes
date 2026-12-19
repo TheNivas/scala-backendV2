@@ -1,37 +1,298 @@
-# register | Registration -> TokenPair. Create a first-party account.
+###
+### operationId: "register"
+### tags: ["Authentication"]
+### summary: "Register an account"
+### description: "Normalizes email and hashes the password. Duplicate email returns 409."
+### security: []
+### parameters: []
+### requestBody: {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Registration"}}}}
+### responses:
+###   "200": {"description": "Register an account", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TokenPair"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "409": {"description": "Conflict with current state", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "413": {"description": "Size limit exceeded", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "415": {"description": "Unsupported media type or encoding", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "422": {"description": "Validation, length or checksum failed", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 POST /auth/register controllers.Api.register
-# login | Credentials -> TokenPair. Verify BCrypt credentials.
+###
+### operationId: "login"
+### tags: ["Authentication"]
+### summary: "Authenticate locally"
+### description: "Verify a local password and start a refresh family."
+### security: []
+### parameters: []
+### requestBody: {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Credentials"}}}}
+### responses:
+###   "200": {"description": "Authenticate locally", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TokenPair"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "413": {"description": "Size limit exceeded", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "415": {"description": "Unsupported media type or encoding", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "422": {"description": "Validation, length or checksum failed", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 POST /auth/login controllers.Api.login
-# refresh | RefreshToken -> TokenPair. Rotate once or revoke on reuse.
+###
+### operationId: "refresh"
+### tags: ["Authentication"]
+### summary: "Rotate credentials"
+### description: "Rotate refresh and access tokens for an active session. Reuse revokes the family and session."
+### security: []
+### parameters: []
+### requestBody: {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RefreshToken"}}}}
+### responses:
+###   "200": {"description": "Rotate credentials", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TokenPair"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "413": {"description": "Size limit exceeded", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "415": {"description": "Unsupported media type or encoding", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 POST /auth/refresh controllers.Api.refresh
-# logout | RefreshToken -> 204. Revoke the token family.
+###
+### operationId: "logout"
+### tags: ["Authentication"]
+### summary: "Revoke a family"
+### description: "Revoke the refresh family and active device access token. Idempotent for well-formed tokens."
+### security: []
+### parameters: []
+### requestBody: {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RefreshToken"}}}}
+### responses:
+###   "204": {"description": "Revoke a family", "headers": {}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "413": {"description": "Size limit exceeded", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "415": {"description": "Unsupported media type or encoding", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 POST /auth/logout controllers.Api.logout
-# profile | Bearer -> Profile. Read the caller's identity.
+###
+### operationId: "profile"
+### tags: ["Authentication"]
+### summary: "Read own account"
+### description: "Requires profile.read."
+### security: [{"bearer": []}]
+### parameters: []
+### responses:
+###   "200": {"description": "Read own account", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Profile"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /me controllers.Api.me
-# grantRole | Admin bearer, user UUID, role -> 204. Audit grant.
+###
+### operationId: "grantRole"
+### tags: ["Roles"]
+### summary: "Grant role"
+### description: "Requires roles.write and a different target. Unchanged assignments return 403."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}, {"name": "name", "in": "path", "schema": {"type": "string", "enum": ["admin", "operator", "auditor"]}, "description": "Role to change", "required": true}]
+### responses:
+###   "204": {"description": "Grant role", "headers": {}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 + nocsrf
 PUT /users/:id/roles/:name controllers.Api.grant(id: java.util.UUID,name:String)
-# revokeRole | Admin bearer, user UUID, role -> 204. Audit revocation.
+###
+### operationId: "revokeRole"
+### tags: ["Roles"]
+### summary: "Revoke role"
+### description: "Requires roles.write and a different target. Unchanged assignments return 403."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}, {"name": "name", "in": "path", "schema": {"type": "string", "enum": ["admin", "operator", "auditor"]}, "description": "Role to change", "required": true}]
+### responses:
+###   "204": {"description": "Revoke role", "headers": {}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 + nocsrf
 DELETE /users/:id/roles/:name controllers.Api.revoke(id: java.util.UUID,name:String)
-# submitJob | Bearer, Idempotency-Key, CSV or source UUID -> JobReceipt.
+###
+### operationId: "submitJob"
+### tags: ["Jobs"]
+### summary: "Queue import or export"
+### description: "CSV up to 32 MiB for import. For export provide source and omit the body. Reuse a key only for the same request."
+### security: [{"bearer": []}]
+### parameters: [{"name": "Idempotency-Key", "in": "header", "schema": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"}, "description": "Unique per caller", "required": true}, {"name": "source", "in": "query", "schema": {"type": "string", "format": "uuid"}, "description": "Owned completed import to export", "required": false}]
+### requestBody: {"required": false, "content": {"text/csv": {"schema": {"type": "string"}}}}
+### responses:
+###   "202": {"description": "Queue import or export", "headers": {"Location": {"description": "URL of created or existing resource", "schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/JobReceipt"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "404": {"description": "Resource unavailable to this caller", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "413": {"description": "Size limit exceeded", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "422": {"description": "Validation, length or checksum failed", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 + nocsrf
 POST /jobs controllers.Jobs.submit(source:Option[java.util.UUID] ?= None)
-# listJobs | Bearer, offset, limit -> Job[]. Enforce owner scope.
+###
+### operationId: "listJobs"
+### tags: ["Jobs"]
+### summary: "List visible jobs"
+### description: "Newest first. Operator and auditor roles can read across owners."
+### security: [{"bearer": []}]
+### parameters: [{"name": "offset", "in": "query", "schema": {"type": "integer", "format": "int64", "default": 0}, "description": "Rows to skip", "required": false}, {"name": "limit", "in": "query", "schema": {"type": "integer", "format": "int64", "default": 25, "minimum": 1, "maximum": 100}, "description": "Page size", "required": false}]
+### responses:
+###   "200": {"description": "List visible jobs", "headers": {}, "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Job"}}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /jobs controllers.Jobs.list(offset:Int ?= 0,limit:Int ?= 25)
-# getJob | Bearer, UUID -> Job. Read persisted state.
+###
+### operationId: "getJob"
+### tags: ["Jobs"]
+### summary: "Read job"
+### description: "Fetch one visible job."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}]
+### responses:
+###   "200": {"description": "Read job", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Job"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "404": {"description": "Resource unavailable to this caller", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /jobs/:id controllers.Jobs.detail(id:java.util.UUID)
-# jobProgress | Bearer, UUID -> Progress. Count committed rows.
+###
+### operationId: "jobProgress"
+### tags: ["Jobs"]
+### summary: "Read progress"
+### description: "Reports committed rows and current state."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}]
+### responses:
+###   "200": {"description": "Read progress", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Progress"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "404": {"description": "Resource unavailable to this caller", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /jobs/:id/progress controllers.Jobs.progress(id:java.util.UUID)
-# jobErrors | Bearer, UUID -> string[]. Return sanitized failure information.
+###
+### operationId: "jobErrors"
+### tags: ["Jobs"]
+### summary: "Read job errors"
+### description: "Returns zero or one sanitized diagnostic."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}]
+### responses:
+###   "200": {"description": "Read job errors", "headers": {}, "content": {"application/json": {"schema": {"type": "array", "items": {"type": "string"}}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "404": {"description": "Resource unavailable to this caller", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /jobs/:id/errors controllers.Jobs.errors(id:java.util.UUID)
-# downloadJob | Bearer, UUID -> CSV. Stream a completed export.
+###
+### operationId: "downloadJob"
+### tags: ["Jobs"]
+### summary: "Stream CSV"
+### description: "Requires a completed export. Formula-like values are prefixed with a quote."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}]
+### responses:
+###   "200": {"description": "Stream CSV", "headers": {}, "content": {"text/csv": {"schema": {"type": "string"}}}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "404": {"description": "Resource unavailable to this caller", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "409": {"description": "Conflict with current state", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /jobs/:id/download controllers.Jobs.download(id:java.util.UUID)
-# cancelJob | Bearer, UUID -> 204. Fence queued or running work.
+###
+### operationId: "cancelJob"
+### tags: ["Jobs"]
+### summary: "Cancel work"
+### description: "Invalidates the active fence. Previously committed rows remain."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}]
+### responses:
+###   "204": {"description": "Cancel work", "headers": {}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "404": {"description": "Resource unavailable to this caller", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 + nocsrf
 POST /jobs/:id/cancel controllers.Jobs.cancel(id:java.util.UUID)
-# retryJob | Bearer, UUID -> 204. Requeue a failed job.
+###
+### operationId: "retryJob"
+### tags: ["Jobs"]
+### summary: "Retry failure"
+### description: "Reset attempts for a failed job. Invalid state returns 404."
+### security: [{"bearer": []}]
+### parameters: [{"name": "id", "in": "path", "schema": {"type": "string", "format": "uuid"}, "description": "Resource UUID", "required": true}]
+### responses:
+###   "204": {"description": "Retry failure", "headers": {}}
+###   "400": {"description": "Malformed request or missing parameter", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "404": {"description": "Resource unavailable to this caller", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 + nocsrf
 POST /jobs/:id/retry controllers.Jobs.retry(id:java.util.UUID)
 -> /s3 s3.Routes
 -> /uploads uploads.Routes
+###
+### operationId: "listSessions"
+### tags: ["Sessions"]
+### summary: "List active devices"
+### description: "Return sessions for this account in descending activity order. Requires profile.read."
+### security: [{"bearer": []}]
+### parameters: []
+### responses:
+###   "200": {"description": "List active devices", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/DeviceSession"}}}}}
+###   "401": {"description": "Missing or invalid authentication", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "429": {"description": "Admission limit reached", "headers": {"Retry-After": {"schema": {"type": "integer", "format": "int64"}, "description": "Seconds until retry"}}, "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
+GET /sessions controllers.Api.sessions
+-> /sessions sessions.Routes

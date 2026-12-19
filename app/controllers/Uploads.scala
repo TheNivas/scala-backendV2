@@ -4,6 +4,7 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Semaphore
 import javax.inject._
+import ApiDtos._
 import akka.stream.Materializer
 import akka.util.ByteString
 import play.api.libs.json.Json
@@ -15,7 +16,7 @@ import services.{UploadSigner, UploadStorage}
 @Singleton
 class Uploads @Inject() (
     cc: ControllerComponents,
-    access: Access,
+    access: AuthorizationAction,
     repo: domain.Uploads,
     storage: UploadStorage,
     signer: UploadSigner,
@@ -25,31 +26,27 @@ class Uploads @Inject() (
   private val max = config.get[Long]("uploads.maxBytes")
   private val slots = new Semaphore(config.get[Int]("uploads.concurrent"))
   def presign = Action.async(parse.json(2048)) { r =>
-    access(r, "uploads.own") { p =>
-      val size = (r.body \ "size").asOpt[Long]
-      val hash = (r.body \ "sha256").asOpt[String]
-      (size, hash) match {
-        case (Some(n), _) if n > max => Future.successful(EntityTooLarge)
-        case (Some(n), Some(sum)) if n > 0 && sum.matches("[a-f0-9]{64}") =>
-          val file = domain.Upload(UUID.randomUUID(), p.id, n, sum, Instant.now().getEpochSecond + 900)
-          val url = signer.url(file)
-          repo.reserve(file).map {
-            case true =>
-              Created(
-                Json.obj(
-                  "id" -> file.id,
-                  "method" -> "PUT",
-                  "url" -> url,
-                  "expires" -> file.expires,
-                  "contentType" -> "application/octet-stream",
-                  "size" -> n
-                )
-              )
-                .withHeaders("Cache-Control" -> "no-store")
-            case false => TooManyRequests.withHeaders("Retry-After" -> "60")
+    access.authorized(r, domain.Privilege.UploadsOwn) { p =>
+      r.body
+        .validate[UploadRequest]
+        .fold(
+          _ => Future.successful(UnprocessableEntity),
+          {
+            case UploadRequest(n, _) if n > max => Future.successful(EntityTooLarge)
+            case UploadRequest(n, sum) if n > 0 && sum.matches("[a-f0-9]{64}") =>
+              val file = domain.Upload(UUID.randomUUID(), p.id, n, sum, Instant.now().getEpochSecond + 900)
+              val url = signer.url(file)
+              repo.reserve(file).map {
+                case true =>
+                  Created(
+                    Json.toJson(UploadGrant(file.id, "PUT", url, file.expires, "application/octet-stream", n))
+                  )
+                    .withHeaders("Cache-Control" -> "no-store")
+                case false => TooManyRequests.withHeaders("Retry-After" -> "60")
+              }
+            case _ => Future.successful(UnprocessableEntity)
           }
-        case _ => Future.successful(UnprocessableEntity)
-      }
+        )
     }
   }
   private type Intake = Accumulator[ByteString, Result]
@@ -64,7 +61,7 @@ class Uploads @Inject() (
             repo.publish(file.id).map {
               case false => Conflict
               case true =>
-                Created(Json.obj("id" -> file.id, "size" -> file.size, "sha256" -> file.sha256))
+                Created(Json.toJson(UploadReceipt(file.id, file.size, file.sha256)))
                   .withHeaders("Location" -> s"/api/v1/uploads/${file.id}")
             }
         }
@@ -103,7 +100,7 @@ class Uploads @Inject() (
     }
   }
   def download(id: UUID) = Action.async { r =>
-    access(r, "uploads.own") { p =>
+    access.authorized(r, domain.Privilege.UploadsOwn) { p =>
       repo.owned(id, p.id).map {
         case None => NotFound
         case Some(file) =>
@@ -120,13 +117,20 @@ class Uploads @Inject() (
     }
   }
   def submit(id: UUID) = Action.async(parse.empty) { r =>
-    access(r, "uploads.own") { p =>
-      if (!p.permissions("jobs.own")) Future.successful(Forbidden)
+    access.authorized(r, domain.Privilege.UploadsOwn) { p =>
+      if (!p.permissions(domain.Privilege.JobsOwn)) Future.successful(Forbidden)
       else
-        repo.submit(id, p.id).map {
-          case None      => NotFound
-          case Some(job) => Accepted(Json.obj("id" -> job)).withHeaders("Location" -> s"/api/v1/jobs/$job")
-        }
+        repo
+          .findByStorageKey(id, p.id)
+          .flatMap {
+            case Some(file) if file.owner == p.id => repo.submit(file.id, p.id);
+            case _                                => Future.successful(None)
+          }
+          .map {
+            case None => NotFound
+            case Some(job) =>
+              Accepted(Json.toJson(JobReceipt(job))).withHeaders("Location" -> s"/api/v1/jobs/$job")
+          }
     }
   }
 }

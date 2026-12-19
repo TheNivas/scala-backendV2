@@ -11,9 +11,9 @@ import scala.concurrent.ExecutionContext
 class Roles @Inject() (p: DatabaseConfigProvider)(implicit ec: ExecutionContext) {
   private val db = p.get[PostgresProfile].db
   private def permissions(id: UUID) =
-    sql"""select permission from user_roles u join role_permissions r using(role)
-     where u.user_id=${id.toString}::uuid""".as[String]
-  def grants(id: UUID) = db.run(permissions(id)).map(_.toSet)
+    PlatformSlickTables.assignments.filter(_.userId === id).map(_.role).result.map(domain.Role.resolve)
+  def privileges(id: UUID) = db.run(permissions(id))
+  def grants(id: UUID) = privileges(id).map(_.map(_.key))
   def change(actor: UUID, target: UUID, role: String, add: Boolean) = {
     val uid = target.toString
     val event = s"actor=$actor grant=$add role=$role"
@@ -21,7 +21,11 @@ class Roles @Inject() (p: DatabaseConfigProvider)(implicit ec: ExecutionContext)
       _ <- sql"select pg_advisory_xact_lock(43781)::text".as[String]
       perms <- permissions(actor)
       n <-
-        if (!perms.contains("roles.write") || actor == target || !Set("admin", "operator", "auditor")(role))
+        if (
+          !perms.contains(domain.Privilege.RolesWrite) || actor == target || !domain.Role.catalog
+            .get(role)
+            .exists(_ != domain.Role.Member)
+        )
           DBIO.successful(0)
         else if (add)
           sqlu"insert into user_roles select id,$role from users where id=$uid::uuid on conflict do nothing"

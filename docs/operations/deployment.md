@@ -19,3 +19,7 @@ Apply evolution 6 before updating any server or job-enabled process. Drain old c
 ## Optional S3 rollout
 
 Drain older cleanup workers before evolution 7. Deploy the API and job workers with a consistent bucket and workload identity. Follow the [S3 rollout checks](../api/s3.md#deployment). Monitor failed cleanup, stale WRITING rows, temporary disk usage and S3 inventory. Preserve the bucket alongside database backups. A database restore alone cannot restore S3 payloads.
+
+## Device session rollout
+
+Before switching traffic, compare current role assignments and role_permissions with the static catalog in app/domain/Role.scala. Reconcile local exceptions explicitly. Drain older replicas and sign API users in again. Use identical MAX_DEVICES and Redis endpoint settings across replicas. Session keys contain identifiers only. Protect them as authentication state. A lost Redis primary or restored historical snapshot requires invalidation and reauthentication. Avoid restoring stale device hashes. Provision LOG_DIR as a private writable directory, especially with a read-only root filesystem.

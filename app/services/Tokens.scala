@@ -28,6 +28,10 @@ class Tokens @Inject() (config: Configuration) {
   private val issuer = "platform"
   private val audience = "platform-api"
   def issue(id: UUID, now: Instant = Instant.now()): String = {
+    sign(AccessIdentity(id, UUID.randomUUID(), UUID.randomUUID()), now)
+  }
+  def sign(identity: AccessIdentity, now: Instant = Instant.now()): String = {
+    val id = identity.owner
     val jwt = new SignedJWT(
       new JWSHeader.Builder(JWSAlgorithm.HS256).`type`(kind).build(),
       new JWTClaimsSet.Builder()
@@ -37,19 +41,25 @@ class Tokens @Inject() (config: Configuration) {
         .issueTime(Date.from(now))
         .notBeforeTime(Date.from(now))
         .expirationTime(Date.from(now.plusSeconds(600)))
-        .jwtID(UUID.randomUUID().toString)
+        .claim("sid", identity.sid.toString)
+        .jwtID(identity.jti.toString)
         .build()
     )
     jwt.sign(new MACSigner(key))
     jwt.serialize()
   }
-  def verify(raw: String, now: Instant = Instant.now()): Option[UUID] = Try {
+  def verify(raw: String, now: Instant = Instant.now()): Option[UUID] = identity(raw, now).map(_.owner)
+  def identity(raw: String, now: Instant = Instant.now()): Option[AccessIdentity] = Try {
     val jwt = SignedJWT.parse(raw)
     require(jwt.getHeader.getAlgorithm == JWSAlgorithm.HS256 && jwt.getHeader.getType == kind)
     require(jwt.verify(new MACVerifier(key)))
     val c = jwt.getJWTClaimsSet
     require(c.getIssuer == issuer && c.getAudience == java.util.List.of(audience))
     require(now.isBefore(c.getExpirationTime.toInstant) && !now.isBefore(c.getNotBeforeTime.toInstant))
-    UUID.fromString(c.getSubject)
+    AccessIdentity(
+      UUID.fromString(c.getSubject),
+      UUID.fromString(c.getStringClaim("sid")),
+      UUID.fromString(c.getJWTID)
+    )
   }.toOption
 }

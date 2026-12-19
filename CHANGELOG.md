@@ -18,3 +18,10 @@
 ## S3 and Colima
 
 Added optional S3 uploads, signed single and multipart PUTs, server-proxied parts, publication checks, migration 7 and storage-aware downloads and imports. Added selective Compose profiles, Colima shell configuration, Moto integration tests and API documentation.
+
+## Platform refactor and API device sessions
+
+- Upgraded Play to 2.9.12 and Scala to 2.13.18. Kept Akka at 2.6.21. Updated the coverage plugin to support the compiler.
+- Added typed privilege checks over a static catalog, lifted role queries, upload ownership checks, typed DTOs and inline OpenAPI contracts.
+- Added capped Redis device sessions and list/revoke operations. This upgrade requires a new first-party login.
+- Added per-job actors, bounded claim admission, parallel fenced upserts, ordered progress updates, W3C tracing and rolling access, application and error logs.

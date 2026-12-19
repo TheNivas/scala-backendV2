@@ -6,3 +6,5 @@ For a fresh isolated load environment export URL, RUN (unique alphanumeric ID) a
 Source scripts/container-env.sh before sbt on Colima or Linux. Container mode includes Moto and supplies Redis without a local executable. Test JVMs use Docker API 1.44 for compatibility with Engine 29.
 
 On the reconstruction machine, Java 21 was provisioned in the Scala CLI cache rather than registered globally. A temporary launcher at /private/tmp/platform-sbt selects that JDK, Maven Central and the locally built Redis binary. It may be removed by the operating system. Portable builds require installing the prerequisites listed in README.md.
+
+The session, PostgreSQL and upload suites now require isolated Redis fixtures too. Run python3 scripts/route-contracts.py --check before sbt. JobActorsSpec covers claim saturation, duplicate execution, draining and idle passivation. PostgresSpec covers device eviction, owner isolation, refresh rotation, logout and immediate JWT rejection.

@@ -9,8 +9,8 @@ See [OpenAPI](openapi.yaml) for authentication, schemas, headers and status code
 | `GET /metrics` | Scrape metrics | — | 200 Text | Use an independent monitoring credential. |
 | `POST /api/v1/auth/register` | Register an account | Registration | 200 TokenPair | Normalizes email and hashes the password. Duplicate email returns 409. |
 | `POST /api/v1/auth/login` | Authenticate locally | Credentials | 200 TokenPair | Verify a local password and start a refresh family. |
-| `POST /api/v1/auth/refresh` | Rotate credentials | RefreshToken | 200 TokenPair | Replace the old token atomically. Replay revokes the family. |
-| `POST /api/v1/auth/logout` | Revoke a family | RefreshToken | 204 — | Idempotent for a well-formed refresh token. Existing JWTs expire normally. |
+| `POST /api/v1/auth/refresh` | Rotate credentials | RefreshToken | 200 TokenPair | Rotate both tokens for the active session. Replay revokes the family. |
+| `POST /api/v1/auth/logout` | Revoke a family | RefreshToken | 204 — | Idempotent for a well-formed refresh token. The active JWT is revoked. |
 | `GET /api/v1/me` | Read own account | — | 200 Profile | Requires profile.read. |
 | `PUT /api/v1/users/{id}/roles/{name}` | Grant role | id, name | 204 — | Requires roles.write and a different target. Unchanged assignments return 403. |
 | `DELETE /api/v1/users/{id}/roles/{name}` | Revoke role | id, name | 204 — | Requires roles.write and a different target. Unchanged assignments return 403. |
@@ -37,3 +37,5 @@ See [OpenAPI](openapi.yaml) for authentication, schemas, headers and status code
 | `POST /api/v1/s3/{id}/parts/{number}/presign` | Sign a part | id, number | 201 S3Grant | PUT the corresponding slice to S3 using the returned headers. |
 | `POST /api/v1/s3/{id}/complete` | Publish verified object | id | 201 UploadReceipt | Check parts, length and full SHA-256. Repeat to recover the receipt. |
 | `DELETE /api/v1/s3/{id}` | Abort multipart upload | id | 204  | Cancel a pending multipart session. |
+| `GET /api/v1/sessions` | List own sessions | Bearer | 200 DeviceSession[] | Most recent first with current flag. |
+| `DELETE /api/v1/sessions/{id}` | Revoke device | Bearer, session UUID | 204 | Revoke active access and refresh family. |

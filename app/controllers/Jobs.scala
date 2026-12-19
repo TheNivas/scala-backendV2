@@ -5,6 +5,7 @@ import akka.stream.Materializer
 import akka.stream.scaladsl.FileIO
 import play.api.libs.streams.Accumulator
 import javax.inject._
+import ApiDtos._
 import java.util.UUID
 import play.api.mvc._
 import play.api.libs.json.Json
@@ -12,13 +13,18 @@ import repositories.JobsDao
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-class Jobs @Inject() (cc: ControllerComponents, access: Access, db: JobsDao, runner: services.Runner)(implicit
+class Jobs @Inject() (
+    cc: ControllerComponents,
+    access: AuthorizationAction,
+    db: JobsDao,
+    runner: services.Runner
+)(implicit
     ec: ExecutionContext,
     mat: Materializer
 ) extends AbstractController(cc) {
   private implicit val writes: play.api.libs.json.OWrites[domain.Job] = Json.writes[domain.Job]
   def submit(source: Option[UUID]): EssentialAction = EssentialAction { r =>
-    Accumulator.flatten(access.check(r, "jobs.own").map {
+    Accumulator.flatten(access.checkUserPermission(r, domain.Privilege.JobsOwn).map {
       case Left(error) => Accumulator.done(error)
       case Right(p) =>
         r.headers.get("Idempotency-Key").filter(_.matches("[A-Za-z0-9_-]{1,100}")) match {
@@ -26,8 +32,9 @@ class Jobs @Inject() (cc: ControllerComponents, access: Access, db: JobsDao, run
           case Some(key) =>
             val ref = source.getOrElse(UUID.randomUUID()).toString
             def enqueue(kind: String) = db.enqueue(p.id.toString, kind, ref, key).map {
-              case Some(id) => Accepted(Json.obj("id" -> id)).withHeaders("Location" -> s"/api/v1/jobs/$id")
-              case None     => NotFound
+              case Some(id) =>
+                Accepted(Json.toJson(JobReceipt(id))).withHeaders("Location" -> s"/api/v1/jobs/$id")
+              case None => NotFound
             }
             if (source.isDefined) Accumulator.done(enqueue("EXPORT"))
             else
@@ -50,18 +57,18 @@ class Jobs @Inject() (cc: ControllerComponents, access: Access, db: JobsDao, run
     })
   }
   def list(offset: Int, limit: Int) = Action.async { r =>
-    access(r, "jobs.own") { p =>
+    access.authorized(r, domain.Privilege.JobsOwn) { p =>
       db.list(p.id.toString, p.readsAll, None, offset, limit).map(jobs => Ok(Json.toJson(jobs)))
     }
   }
   private def show(id: UUID)(render: domain.Job => Result) = Action.async { r =>
-    access(r, "jobs.own") { p =>
+    access.authorized(r, domain.Privilege.JobsOwn) { p =>
       db.list(p.id.toString, p.readsAll, Some(id.toString), 0, 1)
         .map(_.headOption.fold[Result](NotFound)(render))
     }
   }
   def detail(id: UUID) = show(id)(j => Ok(Json.toJson(j)))
-  def progress(id: UUID) = show(id)(j => Ok(Json.obj("processed" -> j.processed, "state" -> j.state)))
+  def progress(id: UUID) = show(id)(j => Ok(Json.toJson(Progress(j.processed, j.state))))
   def errors(id: UUID) = show(id)(j => Ok(Json.toJson(j.error.toList)))
   def download(id: UUID) = show(id) { j =>
     if (j.state != "COMPLETED" || j.kind != "EXPORT") Conflict
@@ -70,7 +77,7 @@ class Jobs @Inject() (cc: ControllerComponents, access: Access, db: JobsDao, run
   def cancel(id: UUID) = change(id, false)
   def retry(id: UUID) = change(id, true)
   private def change(id: UUID, retry: Boolean) = Action.async { r =>
-    access(r, "jobs.own") { p =>
+    access.authorized(r, domain.Privilege.JobsOwn) { p =>
       db.change(p.id.toString, p.manages, id.toString, retry).map(n => if (n == 1) NoContent else NotFound)
     }
   }

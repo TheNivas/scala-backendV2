@@ -1,8 +1,44 @@
 <configuration>
-  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
-    <encoder><pattern>%msg%n</pattern></encoder>
-  </appender>
-  <logger name="platform.events" level="INFO"/>
-  <logger name="slick.jdbc" level="OFF"/>
-  <root level="WARN"><appender-ref ref="STDOUT"/></root>
+ <property name="dir" value="${LOG_DIR:-${java.io.tmpdir}/platform-logs}"/>
+ <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender"><encoder><pattern>%msg%n</pattern></encoder></appender>
+ <appender name="accessFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
+  <file>${dir}/access.log</file>
+  <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+   <fileNamePattern>${dir}/access.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+   <maxFileSize>20MB</maxFileSize><maxHistory>7</maxHistory><totalSizeCap>200MB</totalSizeCap>
+  </rollingPolicy>
+  <encoder><pattern>%msg%n</pattern></encoder>
+ </appender>
+ <appender name="access" class="ch.qos.logback.classic.AsyncAppender">
+
+  <queueSize>1024</queueSize><neverBlock>true</neverBlock><appender-ref ref="accessFile"/>
+ </appender>
+ <appender name="applicationFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
+  <file>${dir}/application.log</file>
+  <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+   <fileNamePattern>${dir}/application.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+   <maxFileSize>20MB</maxFileSize><maxHistory>7</maxHistory><totalSizeCap>200MB</totalSizeCap>
+  </rollingPolicy>
+  <encoder><pattern>%date{ISO8601,UTC} %level traceId=%X{traceId:-none} spanId=%X{spanId:-none} %logger %msg%n%nopex</pattern></encoder>
+ </appender>
+ <appender name="application" class="ch.qos.logback.classic.AsyncAppender">
+  <filter class="ch.qos.logback.classic.filter.LevelFilter"><level>ERROR</level><onMatch>DENY</onMatch></filter>
+  <queueSize>1024</queueSize><neverBlock>true</neverBlock><appender-ref ref="applicationFile"/>
+ </appender>
+ <appender name="errorFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
+  <file>${dir}/error.log</file>
+  <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+   <fileNamePattern>${dir}/error.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+   <maxFileSize>20MB</maxFileSize><maxHistory>7</maxHistory><totalSizeCap>200MB</totalSizeCap>
+  </rollingPolicy>
+  <encoder><pattern>%date{ISO8601,UTC} %level traceId=%X{traceId:-none} spanId=%X{spanId:-none} %logger %msg%n%nopex</pattern></encoder>
+ </appender>
+ <appender name="error" class="ch.qos.logback.classic.AsyncAppender">
+  <filter class="ch.qos.logback.classic.filter.ThresholdFilter"><level>ERROR</level></filter>
+  <queueSize>1024</queueSize><neverBlock>true</neverBlock><appender-ref ref="errorFile"/>
+ </appender>
+ <logger name="platform.access" level="INFO" additivity="false"><appender-ref ref="access"/><appender-ref ref="STDOUT"/></logger>
+ <logger name="platform.events" level="INFO"/>
+ <logger name="slick.jdbc" level="OFF"/>
+ <root level="WARN"><appender-ref ref="application"/><appender-ref ref="error"/><appender-ref ref="STDOUT"/></root>
 </configuration>

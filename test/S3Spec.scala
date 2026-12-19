@@ -15,6 +15,7 @@ import java.security.MessageDigest
 class S3Spec extends AnyFunSuite {
   test("authenticated direct, signed and mixed multipart S3 transfers, integrity and ownership") {
     assume(sys.env.get("CONTAINERS").contains("true"), "requires local Docker")
+    val cache = new TestRedis
     val pg = new PostgreSQLContainer[Nothing]("postgres:16")
     val moto = new GenericContainer[Nothing]("motoserver/moto:5.1.11")
     moto.addExposedPort(5000)
@@ -40,6 +41,7 @@ class S3Spec extends AnyFunSuite {
       )
       val app = new GuiceApplicationBuilder()
         .configure(
+          "limits.uri" -> cache.uri,
           "play.filters.disabled" -> Seq("controllers.Throttle"),
           "jobs.enabled" -> false,
           "jwt.key" -> java.util.Base64.getEncoder.encodeToString(services.Opaque.fresh().getBytes("UTF-8")),
@@ -67,7 +69,7 @@ class S3Spec extends AnyFunSuite {
                 .create(domain.User(id, s"$id@example.org", "user", None, now, now))
             ).isRight
           )
-          "Bearer " + app.injector.instanceOf[services.Tokens].issue(id)
+          cache.bearer(app, id)
         }
         val owner = user()
         val other = user()
@@ -150,6 +152,7 @@ class S3Spec extends AnyFunSuite {
         post(cancelled + "/complete", 404)
       }
     } finally {
+      cache.stop()
       prior.foreach { case (k, v) =>
         v match { case Some(value) => sys.props.update(k, value); case None => sys.props.remove(k) }
       }

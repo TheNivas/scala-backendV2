@@ -8,10 +8,13 @@ import java.util.UUID
 
 class PostgresSpec extends AnyFunSuite {
   test("migrate PostgreSQL and enforce unique normalized accounts") {
+    val cache = new TestRedis
     val pg = EmbeddedPostgres.builder().start()
     try {
       val app = new GuiceApplicationBuilder()
         .configure(
+          "limits.uri" -> cache.uri,
+          "sessions.maxDevices" -> 2,
           "play.filters.disabled" -> Seq("controllers.Throttle"),
           "jobs.enabled" -> false,
           "jwt.key" -> java.util.Base64.getEncoder.encodeToString(services.Opaque.fresh().getBytes("UTF-8")),
@@ -140,13 +143,36 @@ class PostgresSpec extends AnyFunSuite {
             FakeRequest(GET, "/api/v1/me").withHeaders("Host" -> "localhost", "Authorization" -> bearer)
           ).exists(status(_) == OK)
         )
+        def sessionsRequest(method: String, path: String, auth: String) = route(
+          app,
+          FakeRequest(method, "/api/v1/sessions" + path)
+            .withHeaders("Host" -> "localhost", "Authorization" -> auth)
+        ).getOrElse(fail())
+        val all = contentAsJson(sessionsRequest(GET, "", bearer)).as[Vector[play.api.libs.json.JsObject]]
+        assert(all.size == 2)
+        val other = all.find(x => !(x \ "current").as[Boolean]).getOrElse(fail())
+        val otherPath = "/" + (other \ "id").as[String]
+        val foreign = cache.bearer(app, u.id)
+        assert(status(sessionsRequest(DELETE, otherPath, foreign)) == NOT_FOUND)
+        assert(status(sessionsRequest(DELETE, otherPath, bearer)) == NO_CONTENT)
+        assert(status(sessionsRequest(DELETE, otherPath, bearer)) == NOT_FOUND)
         val refresh = Json.obj("refreshToken" -> (body \ "refreshToken").as[String])
         val rotated = post("refresh", refresh)
         assert(status(rotated) == OK)
+        assert(status(sessionsRequest(GET, "", bearer)) == UNAUTHORIZED)
+        val renewed = "Bearer " + (contentAsJson(rotated) \ "accessToken").as[String]
+        assert(status(sessionsRequest(GET, "", renewed)) == OK)
         val replacement = Json.obj("refreshToken" -> (contentAsJson(rotated) \ "refreshToken").as[String])
         assert(status(post("logout", replacement)) == NO_CONTENT)
         assert(status(post("refresh", replacement)) == UNAUTHORIZED)
+        assert(status(sessionsRequest(GET, "", renewed)) == UNAUTHORIZED)
+        val registry = app.injector.instanceOf[services.RedisSessionService]
+        val devices = List.fill(3)(services.AccessIdentity(target, UUID.randomUUID(), UUID.randomUUID()))
+        devices.foreach(d => assert(await(registry.open(d))))
+        assert(!await(registry.active(devices.head)))
+        assert(!await(registry.rotate(devices.head)))
+        assert(await(registry.list(target)).toSet == devices.tail.map(_.sid).toSet)
       }
-    } finally pg.close()
+    } finally { cache.stop(); pg.close() }
   }
 }

@@ -70,11 +70,13 @@ class JobsDao @Inject() (p: DatabaseConfigProvider)(implicit ec: ExecutionContex
   def rows(ref: String, n: Long) =
     db.run(sql"""select name,value from job_rows where job=$ref::uuid and seq>=$n
     order by seq limit 500""".as[(String, String)])
-  def write(l: Lease, offset: Long, batch: Vector[(String, String)]) = {
-    val end = offset + batch.size
+  def writeBatch(l: Lease, offset: Long, batch: Vector[(String, String)]) = {
+
     val save = SimpleDBIO[Unit] { ctx =>
       scala.util.Using.resource(
-        ctx.connection.prepareStatement("insert into job_rows values (?::uuid,?,?,?) on conflict do nothing")
+        ctx.connection.prepareStatement(
+          "insert into job_rows values (?::uuid,?,?,?) on conflict(job,seq) do update set name=excluded.name,value=excluded.value where (job_rows.name,job_rows.value) is distinct from (excluded.name,excluded.value)"
+        )
       ) { ps =>
         batch.zipWithIndex.foreach { case ((k, v), i) =>
           ps.setString(1, l.id); ps.setLong(2, offset + i); ps.setString(3, k); ps.setString(4, v);
@@ -85,12 +87,18 @@ class JobsDao @Inject() (p: DatabaseConfigProvider)(implicit ec: ExecutionContex
       }
     }
     db.run((for {
-      updated <- sqlu"""update jobs set processed=greatest(processed,$end),updated=now(),heartbeat=now(),
-        lease_until=now()+interval '30 seconds' where id=${l.id}::uuid and state='RUNNING'
-        and fence=${l.fence} and lease_until>now()"""
-      _ <- if (updated == 1) save else DBIO.failed(new IllegalStateException("lost lease"))
-    } yield ()).transactionally)
+      valid <- sql"""select 1 from jobs where id=${l.id}::uuid and state='RUNNING'
+        and fence=${l.fence} and lease_until>now() for share""".as[Int].headOption
+      _ <- if (valid.isDefined) save else DBIO.failed(new IllegalStateException("lost lease"))
+    } yield offset + batch.size).transactionally)
   }
+  def updateProgress(l: Lease, end: Long) = db
+    .run(sqlu"""update jobs set processed=greatest(processed,$end),updated=now(),heartbeat=now(),
+        lease_until=now()+interval '30 seconds' where id=${l.id}::uuid and state='RUNNING'
+        and fence=${l.fence} and lease_until>now()""")
+    .map(n => if (n != 1) throw new IllegalStateException("lost lease"))
+  def write(l: Lease, offset: Long, batch: Vector[(String, String)]) =
+    writeBatch(l, offset, batch).flatMap(updateProgress(l, _))
   def finish(l: Lease, success: Boolean, transient: Boolean = false) = {
     val state = if (success) "COMPLETED" else if (transient && l.attempt < 3) "QUEUED" else "FAILED"
     val delay = if (state == "QUEUED") (1 << l.attempt) + scala.util.Random.nextDouble() else 0.0

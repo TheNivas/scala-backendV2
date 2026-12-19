@@ -1,6 +1,7 @@
 package services
 
-import akka.actor.ActorSystem
+import akka.actor.{ActorSystem, Props}
+import akka.pattern.ask
 import akka.stream._
 import akka.stream.scaladsl._
 import akka.util.ByteString
@@ -35,6 +36,8 @@ class Runner @Inject() (
     .mapConcat(_.toList)
   private def process(l: Lease): Future[Unit] = {
     val started = System.nanoTime()
+    val trace = TraceContext.start(play.api.mvc.Headers(), "platform.job")
+    val traced = new MdcPropagatingExecutionContext(ec, trace)
     val cancel = KillSwitches.shared(l.id)
     val timer = system.scheduler.scheduleWithFixedDelay(5.seconds, 5.seconds)(new Runnable {
       def run(): Unit = db.heartbeat(l).foreach { n =>
@@ -58,12 +61,15 @@ class Runner @Inject() (
       .buffer(64, OverflowStrategy.backpressure)
       .zipWithIndex
       .groupedWithin(500, 500.millis)
-      .mapAsync(1) { batch =>
-        db.write(l, batch.head._2, batch.map(_._1).toVector)
-          .map(_ => Telemetry.counts.labels("records").inc(batch.size.toDouble))
+      .mapAsync(3) { batch =>
+        db.writeBatch(l, batch.head._2, batch.map(_._1).toVector).map(end => (end, batch.size))
+      }
+      .mapAsync(1) { case (end, count) =>
+        db.updateProgress(l, end).map(_ => Telemetry.counts.labels("records").inc(count.toDouble))
       }
       .runWith(Sink.ignore)
       .transformWith { outcome =>
+        trace.span.end()
         timer.cancel()
         Telemetry.jobs
           .labels(l.kind, if (outcome.isSuccess) "success" else "failure")
@@ -77,30 +83,30 @@ class Runner @Inject() (
             db.finish(l, false, true)
           case Failure(_) => db.finish(l, false)
         }
-      }
+      }(traced)
       .map(_ => ())
   }
+  private val supervisor =
+    system.actorOf(Props(new JobSupervisionActor(process)).withMailbox("worker-mailbox"))
   def poll(): Future[Unit] = db
     .claim()
     .flatMap {
       case Some(l) if l.attempt > 3 => db.finish(l, false).map(_ => ())
-      case Some(l)                  => process(l)
-      case None                     => Future.successful(())
+      case Some(l) => (supervisor ? JobSupervisionActor.ForwardToJob(l))(12.hours).map(_ => ())
+      case None    => Future.successful(())
     }
-    .recover { case NonFatal(_) => () }
+    .recover { case NonFatal(_) => Telemetry.counts.labels("job_poll_failed").inc() }
   if (config.get[Boolean]("jobs.enabled")) {
-    val (tick, done) = Source
-      .tick(1.second, 500.millis, ())
-      .mapAsyncUnordered(parallelism)(_ => poll())
-      .toMat(Sink.ignore)(Keep.both)
-      .run()
+    val poller =
+      system.actorOf(Props(new JobPollerActor(parallelism, () => poll())).withMailbox("worker-mailbox"))
+    val tick = system.scheduler.scheduleWithFixedDelay(1.second, 500.millis, poller, JobPollerActor.Tick)
     val cleanup = system.scheduler.scheduleWithFixedDelay(1.minute, 30.minutes)(new Runnable {
       def run(): Unit = { db.cleanup(); s3.cleanup(); () }
     })
     life.addStopHook { () =>
       tick.cancel()
       cleanup.cancel()
-      done.map(_ => ())
+      (poller ? JobPollerActor.Drain)(45.seconds).map(_ => ())
     }
   }
 }

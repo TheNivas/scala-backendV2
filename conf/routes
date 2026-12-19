@@ -1,9 +1,40 @@
-# Operation names correspond to the contracts in docs/api/openapi.yaml.
-# live | No input -> Health. Process liveness independent of dependencies.
+###
+### operationId: "live"
+### tags: ["Operations"]
+### summary: "Check liveness"
+### description: "Does not contact dependencies."
+### security: []
+### parameters: []
+### responses:
+###   "200": {"description": "Check liveness", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Health"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /health controllers.Health.live
-# ready | No input -> Health. PostgreSQL connectivity probe.
+###
+### operationId: "ready"
+### tags: ["Operations"]
+### summary: "Probe PostgreSQL"
+### description: "Runs SELECT 1 through a circuit breaker."
+### security: []
+### parameters: []
+### responses:
+###   "200": {"description": "Probe PostgreSQL", "headers": {}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Health"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "503": {"description": "Dependency unavailable", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /ready controllers.Health.ready
-# scrape | Monitoring bearer -> Prometheus text exposition.
+###
+### operationId: "scrape"
+### tags: ["Operations"]
+### summary: "Scrape metrics"
+### description: "Use an independent monitoring credential."
+### security: [{"monitor": []}]
+### parameters: []
+### responses:
+###   "200": {"description": "Scrape metrics", "headers": {}, "content": {"text/plain": {"schema": {"type": "string"}}}}
+###   "403": {"description": "Permission, origin or signature rejected", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###   "500": {"description": "Internal failure", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+###
 GET /metrics controllers.Metrics.scrape
 -> /auth/oidc browser.Routes
 -> /api/v1 api.Routes

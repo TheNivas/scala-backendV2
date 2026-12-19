@@ -41,8 +41,8 @@ This is the deployment design. Compose binds development ports to loopback and o
 
 | Component | Role and benefit | Alternative and cost of this choice |
 |---|---|---|
-| Scala 2.13.16, Java 21, sbt 1.10.7 | Immutable case classes, typed errors, Futures, JVM tooling and reproducible dependency resolution | Scala 3 would require verifying Play plugins, macros and binary dependencies. Futures require explicit cancellation of underlying work. |
-| Play 2.9.7, Guice, Play JSON and WS | Compiled routes, injected controllers, streaming request bodies and asynchronous OIDC HTTP requests | A lower-level HTTP library gives more direct transport control but requires wiring routing, lifecycle and filters. Guice wiring failures surface at startup. |
+| Scala 2.13.18, Java 21, sbt 1.10.7 | Immutable case classes, typed errors, Futures, JVM tooling and reproducible dependency resolution | Scala 3 would require verifying Play plugins, macros and binary dependencies. Futures require explicit cancellation of underlying work. |
+| Play 2.9.12, Guice, Play JSON and WS | Compiled routes, injected controllers, streaming request bodies and asynchronous OIDC HTTP requests | A lower-level HTTP library gives more direct transport control but requires wiring routing, lifecycle and filters. Guice wiring failures surface at startup. |
 | PostgreSQL 16 and JDBC 42.7.15 | Foreign keys, unique constraints, MVCC and row locking protect account, upload and job invariants | A document database can simplify flexible payload storage but would move more cross-entity consistency into application code. Blob traffic increases WAL and backup sizes. |
 | Slick 3.6.0, Play Slick 5.4.0, HikariCP 6.2.1 | Typed user table mapping, composable transactions, bounded JDBC workers and connections | Raw JDBC exposes more driver options. The DAO uses SQL for conditional updates and locking and a prepared JDBC batch inside SimpleDBIO for row writes. |
 | Play Evolutions | Reversible numbered SQL scripts and schema history, executed once by Migrate | Flyway offers an independent migration toolchain. Evolutions shares framework configuration and requires deliberate execution outside replicas. |
@@ -70,7 +70,7 @@ flowchart TD
   redis -->|No| reject[429 or 503]
   redis -->|Yes| router[Mounted router]
   limit -->|No| router
-  router --> bearer[JWT validation and DB permissions]
+  router --> bearer[JWT, Redis session and privileges]
   router --> oidc[State or session lookup]
   router --> signed[Verify signed PUT and claim row]
   bearer --> owner[Owner predicate or elevated grant]
@@ -81,9 +81,9 @@ flowchart TD
 
 The diagram focuses on protected operations. Health probes, first-party login and OIDC initiation have their own handlers. Play resolves the route and request metadata before invoking the action. The main router mounts browser and API routers. The latter mounts uploads. The Problems filter assigns a request ID, observes response creation latency and maps errors to problem details. Streaming transfer time can exceed response creation time.
 
-- **API identity.** Registration normalizes email under a database unique index. BCrypt runs on a bounded executor. Access JWTs require HS256, at+jwt, issuer, exact audience, subject UUID, expiry and not-before. The ten-minute access token can outlive logout. Refresh stores only digests, locks family and token rows and consumes the predecessor in the same transaction that creates its successor. Reuse returns a rejected result while committing family revocation. A client must serialize refresh attempts.
+- **API identity.** Registration normalizes email under a database unique index. BCrypt runs on a bounded executor. Access JWTs require HS256, at+jwt, issuer, exact audience, subject UUID, expiry and not-before. A signed sid and jti must match a live Redis device entry. Refresh stores only digests, locks family and token rows and consumes the predecessor in the same transaction that creates its successor. Reuse returns a rejected result while committing family revocation. A client must serialize refresh attempts.
 - **Browser identity.** Login stores a five-minute transaction with browser binding, nonce and PKCE verifier. Callback consumes the matching state once, exchanges the code, verifies RS256 and checks issuer, audience, authorized party, times and nonce. Identity is keyed by issuer and subject. A fresh session is valid for eight hours. Exact Origin is required for local logout. Browser cookies never grant API upload access.
-- **Authorization.** Role permissions are loaded at request time. Registration assigns user through a trigger. Grant changes serialize under an advisory lock, recheck authority, reject self-edits and record an account event. Owner predicates stay in SQL. An auditor may inspect cross-owner jobs but cannot retrieve another user's original uploaded object through the upload API.
+- **Authorization.** Each request loads assigned role names from PostgreSQL and resolves the static Role catalog. Registration assigns user through a trigger. Grant changes serialize under an advisory lock, recheck authority, reject self-edits and record an account event. Owner predicates stay in SQL. An auditor may inspect cross-owner jobs but cannot retrieve another user's original uploaded object through the upload API.
 - **Admission.** Anonymous authentication uses IP buckets. Other API paths use a verified subject or IP fallback. Auth capacity is 10 with 0.5 tokens/s. General API capacity is 100 with 10 tokens/s. Both default to cost one and TTL 60 seconds. A signed PUT without bearer credentials uses the IP bucket. Ingress must preserve trustworthy client addressing or unrelated clients may share a budget.
 
 ## Signed large-file ingestion
@@ -157,9 +157,9 @@ flowchart LR
   workers --> buffer[64 row backpressure buffer]
   buffer --> write[500 rows or 500 ms]
   write --> fence{Lease and fence valid?}
-  fence -->|Yes| commit[Commit rows and progress]
+  fence -->|Yes| commit[Three parallel batch writes] --> progress[Ordered progress updates]
   fence -->|No| stop[Stop stale attempt]
-  commit --> finish[Conditional completion]
+  progress --> finish[Conditional completion]
 ```
 
 Two concurrent polls per replica are the default. A 30-second lease is renewed by heartbeat every five seconds and by committed batches. Reclamation increments the fence. Cancellation increments it again so stale writes and completion fail. Jobs replay from offset zero after interruption. Unique job and sequence keys make repeated writes harmless for this deterministic transform. Already committed effects survive cancellation. Keep the parser and transform version stable across retries. Export reads 500 rows per page and streams CSV with formula-like values prefixed by a quote.
@@ -188,3 +188,27 @@ The non-root container starts the Play distribution with JVM heap percentage set
 
 ## Rendered diagrams
 [Infrastructure](../images/system-design-1.svg) · [Request flow](../images/system-design-2.svg) · [Upload sequence](../images/system-design-3.svg) · [Lifecycle](../images/system-design-4.svg) · [Job pipeline](../images/system-design-5.svg)
+
+## Session and authorization decisions
+
+```mermaid
+flowchart LR
+  api[Bearer request] --> signature[Verify JWT and claims]
+  signature --> device{Active sid and jti?}
+  redis[(Redis hash and ZSET)] --> device
+  device -->|No| deny[401]
+  device -->|Yes| assignment[Read user_roles]
+  pg[(PostgreSQL)] --> assignment
+  assignment --> role[Static Role to Privilege union]
+  role --> check{AuthorizationAction}
+  check -->|Denied| forbidden[403]
+  check -->|Allowed| owner[Owner scoped repository]
+```
+
+AuthenticatedAction checks the token and Redis before resolving privileges. AuthorizationAction accepts a single privilege or any member of a set. Empty sets and unknown roles grant nothing. The role catalog lives in domain/Role.scala. The user role grants profile.read, uploads.own and jobs.own. Admin adds roles.write and jobs.manage.all. Operator adds jobs.manage.all. Auditor adds jobs.read.all. Role assignment changes apply on the next request. Changes to mappings require a release. Historical role_permissions rows remain for schema compatibility and do not control requests. Compare production mappings with the catalog before switching over, especially any local restrictions.
+
+PlatformSlickTables uses lifted queries for typed assignments. Plain SQL expresses advisory locks, conditional transitions and SKIP LOCKED claims. SimpleDBIO uses one JDBC prepared batch for up to 500 rows to reduce per-row execution overhead. The upload UUID serves as the public storage key. UploadRepository.findByStorageKey resolves it within the caller's ownership scope. The submit transaction rechecks ownership and readiness under FOR UPDATE so an intervening cleanup cannot turn the preliminary lookup into a dangling job.
+
+Redis stores a per-owner hash mapping family UUID to active jti and a sorted set scored by Redis issuance or rotation time. A Lua script updates both structures, enforces the cap and places replaced IDs under jwt:revoked:<jti> for 600 seconds. Positive membership is required even if the revocation marker expires. This bounds per-device active state and adds a network dependency to every authenticated request. Redis Cluster would require redesigning the revocation keys and slot placement.
+
+PostgreSQL holds hashed refresh credentials with a fixed 30-day family deadline. Redis tracks activity with a 30-day inactivity cutoff. Redis listings can include expired SQL families until inactivity cleanup. A refresh must succeed in PostgreSQL and rotate an existing Redis entry. It cannot recreate an evicted device. An interruption between the two stores can consume a refresh credential without delivering a replacement. Require a fresh login in that case. Never restore an old Redis snapshot as authoritative session state. Drain traffic and invalidate sessions on rollback or restore.

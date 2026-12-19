@@ -8,6 +8,8 @@ def call(path,data=None,token=None):
         return response.read()
 access=json.loads(call('/api/v1/auth/register',dict(email='test@example.org',displayName='Test',password=secrets.token_hex(16))))['accessToken']
 call('/api/v1/me',token=access)
+sessions=json.loads(call('/api/v1/sessions',token=access))
+assert len(sessions)==1 and sessions[0]['current']
 def run(path,data):
     loc='/api/v1/jobs/'+json.loads(call(path,data,access))['id']
     for i in range(20):
