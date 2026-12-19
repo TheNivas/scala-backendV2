@@ -1,0 +1,7 @@
+*
+!app/
+!conf/
+!project/
+!build.sbt
+!scripts/
+**/target/

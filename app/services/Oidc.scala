@@ -23,12 +23,15 @@ class Oidc @Inject() (
   val origin = c.get[String]("oidc.origin")
   private val issuer = c.get[String]("oidc.issuer")
   val secure = origin.startsWith("https://")
-  require(env.mode != Mode.Prod || (secure && issuer.startsWith("https://")))
+  private val localCompose = c.getOptional[Boolean]("oidc.localCompose").contains(true)
+  require(env.mode != Mode.Prod || localCompose || (secure && issuer.startsWith("https://")))
   private val callback = origin + "/auth/oidc/callback"
   private val client = "backend-web"
   private def request(url: String) = {
     require(url.startsWith(issuer + "/"))
-    ws.url(url).withFollowRedirects(false).withRequestTimeout(5.seconds)
+    ws.url(if (localCompose) url.replace("http://localhost:8080", "http://keycloak:8080") else url)
+      .withFollowRedirects(false)
+      .withRequestTimeout(5.seconds)
   }
   private def discovery = guard.read(request(issuer + "/.well-known/openid-configuration").get()).map { r =>
     require(r.status == 200 && (r.json \ "issuer").as[String] == issuer)

@@ -24,3 +24,26 @@ M10 — Formatting, compile and Test:compile passed. 8 tests passed including le
 M11 — compile, Test:compile, 9 tests passed including metrics authorization. Docker suite canceled. Live trace export, DB pool metrics and dashboard validation pending.
 
 M12 — Workflow YAML parsed. Local scalafmtCheckAll, compile, Test:compile, 9 tests and dist passed. 1 Docker cancellation. GitHub runner and Trivy scans unverified.
+
+## Local workload
+Before dependency remediation, k6 2.4.0 on a 16 GiB Apple M5 macOS arm64 host, staged Java 21.0.13.1 process, temporary PostgreSQL 16.6 and Redis 7.4.2 over loopback. Docker pulls/builds were also active. Four iterations with two virtual users each submitted one 100,000-row import and one export, polled at one second intervals and downloaded the result. All 24 checks passed. No HTTP failures in 32 requests at 3.0659 requests/s. Mixed HTTP duration p50 10.08 ms, p95 968.59 ms and p99 1 s. Import-through-download p50 5.02 s, p95 5.05 s and p99 5.06 s. Largest one-second RSS sample for the server was 372496 KiB. No heap profile. The sample is too small for reliable tail estimates or capacity planning.
+
+## Final rechecks
+Earlier entries describe each checkpoint and include blockers subsequently resolved. Docker Desktop 29.10.2 became available. Play's CSRF filter rejected the initial CSV smoke upload. Job and role mutations now require bearer credentials and explicitly bypass the cookie CSRF filter. Browser logout retains exact Origin verification. The staged distribution migrated a fresh PostgreSQL instance, started on loopback and passed liveness, readiness, registration, profile lookup, CSV import, export, escaped download and protected metrics. Processes were stopped after each run.
+
+The Docker API negotiation fix enabled Testcontainers. The first form submission returned HTTP 400 with Java CookieManager. The fixture now sends the Keycloak page cookies back to the same authority. Real Keycloak login, callback, replay rejection, browser profile and Origin-protected logout passed. Signed invalid claims, cross-owner denial, role grants and revocation, Redis TTL and refill and stale lease rejection also passed. Initial Docker build failed at repo1.maven.org. Both images built after selecting repo.maven.apache.org. Kubeconform 0.8.0 strict validation reported 7 valid resources, zero errors and zero skipped. GitHub Actions, actual Kubernetes rollout and OpenTelemetry export remain unverified.
+
+Final Java 21 sbt command with CONTAINERS=true and Docker host selected from the desktop context
+
+```sh
+sbt clean coverage test coverageReport coverageOff clean compile Test/compile test scalafmtCheckAll evicted dependencyTree stage dist
+```
+
+Exit 0 via sbt-launch 1.10.7. Both test runs passed 11 tests with zero failures and zero cancellations. Statement coverage 67.00%, branch coverage 48.82%. The second clean removes generated coverage HTML. Warnings included feature imports, generated route matching and the unset package maintainer.
+
+Compose profile platform config --quiet and build passed. Initial container startup returned exit 126 because the launcher lacked execute permission for UID 10001. After the Dockerfile permission correction, a fresh compose up -d --wait passed. The migration exited successfully. The running app used UID and GID 10001. scripts/smoke.py passed against the containers. Keycloak login redirected with 303, Grafana reported database ok and Prometheus reported the platform target up. pg_dump and pg_restore into a disposable database preserved both completed two-row jobs. Executing all five down scripts in reverse order on the restored database left only play_evolutions.
+
+Swagger Parser 12.1.0 validated OpenAPI 3.0.3 with 20 paths. Mermaid CLI rendered all seven diagrams under docs/images. The isolated Docker smoke project was taken down with its test-only volumes after validation.
+
+## Image and export review
+Initial Trivy scan found 14 high Java dependency entries. After the changes in docs/adr/002-image-dependencies.md the complete sbt gates above passed again with identical coverage and test counts. Fresh Compose build and smoke checks passed and Prometheus reported up. The second isolated test deployment was removed. Trivy 0.77.0 reported zero HIGH or CRITICAL entries for Ubuntu and Java in local application image sha256:7fd44b3adc017cea07088ca47581ad2edc5ce8da2403ce17eb2f234fd2f022cc. The scan does not cover third-party Compose service images or lower severity findings. Generated CycloneDX inventory and image scan JSON are stored alongside the external final checkpoint. Gitleaks 8.30.1 reported no leaks in the initial 12 commits and staged M13 review.

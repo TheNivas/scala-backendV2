@@ -24,3 +24,8 @@ M10 — Formatting, compile and Test:compile passed. 8 tests passed including le
 M11 — compile, Test:compile, 9 tests passed including metrics authorization. Docker suite canceled. Live trace export, DB pool metrics and dashboard validation pending.
 
 M12 — Workflow YAML parsed. Local scalafmtCheckAll, compile, Test:compile, 9 tests and dist passed. 1 Docker cancellation. GitHub runner and Trivy scans unverified.
+
+## Resume after reconstruction
+Read docs/validation-report.md for current evidence. Earlier entries above describe checkpoint-time limitations. Validate against fresh temporary services. Use the Docker context socket, CONTAINERS=true and a Redis 7 executable. Keep production secrets and unredacted logs out of test artifacts. Check scripts/smoke.py only against isolated disposable deployments. Source archives exclude README.recovered.md. Each sibling platform-artifacts record has a matching ZIP, bundle and full commit ID.
+
+M13 includes an ADR on dependency security overrides. The full test run requires containers and local native postgres test binaries, plus REDIS_SERVER on this host. Check the final report and remaining limitations before changing the release status. Preserve the external checkpoint directory.

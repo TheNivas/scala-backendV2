@@ -10,11 +10,15 @@ GET /auth/oidc/callback controllers.Browser.callback
 GET /auth/oidc/me controllers.Browser.me
 + nocsrf
 POST /auth/oidc/logout controllers.Browser.logout
++ nocsrf
 PUT /api/v1/users/:id/roles/:name controllers.Api.role(id: java.util.UUID,name:String,grant:Boolean = true)
++ nocsrf
 DELETE /api/v1/users/:id/roles/:name controllers.Api.role(id: java.util.UUID,name:String,grant:Boolean = false)
++ nocsrf
 POST /api/v1/jobs controllers.Jobs.submit(source:Option[java.util.UUID] ?= None)
 GET /api/v1/jobs controllers.Jobs.list(offset:Int ?= 0,limit:Int ?= 25)
 GET /api/v1/jobs/:id controllers.Jobs.show(id:java.util.UUID,view:String = "detail")
 GET /api/v1/jobs/:id/:view controllers.Jobs.show(id:java.util.UUID,view:String)
++ nocsrf
 POST /api/v1/jobs/:id/:op controllers.Jobs.change(id:java.util.UUID,op:String)
 GET /metrics controllers.Metrics.scrape

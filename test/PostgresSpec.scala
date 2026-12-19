@@ -110,6 +110,30 @@ class PostgresSpec extends AnyFunSuite {
         assert(status(login) == OK)
         val body = contentAsJson(login)
         val bearer = "Bearer " + (body \ "accessToken").as[String]
+        val target = await(dao.byEmail("b@example.org")).getOrElse(fail()).id
+        def readOther() = route(
+          app,
+          FakeRequest(GET, s"/api/v1/jobs/$imported")
+            .withHeaders("Host" -> "localhost", "Authorization" -> bearer)
+        ).map(status(_))
+        assert(readOther().contains(NOT_FOUND))
+        scala.util.Using.resource(pg.getPostgresDatabase.getConnection) { conn =>
+          scala.util.Using.resource(
+            conn.prepareStatement("insert into user_roles values (?::uuid,'admin')")
+          ) { ps =>
+            ps.setString(1, owner)
+            assert(ps.executeUpdate() == 1)
+          }
+        }
+        assert(!await(roles.change(u.id, u.id, "admin", false)))
+        assert(await(roles.change(u.id, target, "auditor", true)))
+        assert(readOther().contains(OK))
+        assert(!await(roles.change(target, u.id, "admin", false)))
+        assert(await(roles.change(u.id, target, "auditor", false)))
+        assert(readOther().contains(NOT_FOUND))
+        assert(await(roles.change(u.id, target, "operator", true)))
+        assert(await(roles.grants(target)).contains("jobs.manage.all"))
+        assert(await(roles.change(u.id, target, "operator", false)))
         assert(
           route(
             app,

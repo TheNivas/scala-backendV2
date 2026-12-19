@@ -11,7 +11,7 @@ Test / parallelExecution := false
 libraryDependencies ++= Seq(
   "com.typesafe.play" %% "play-slick" % "5.4.0",
   "com.typesafe.play" %% "play-slick-evolutions" % "5.4.0",
-  "org.postgresql" % "postgresql" % "42.7.7",
+  "org.postgresql" % "postgresql" % "42.7.15",
   "io.zonky.test" % "embedded-postgres" % "2.1.0" % Test excludeAll ExclusionRule(organization = "io.zonky.test.postgres"),
   "io.zonky.test.postgres" % ("embedded-postgres-binaries-" + (if (sys.props("os.name").startsWith("Mac")) "darwin" else "linux") + (if (sys.props("os.arch") == "aarch64") "-arm64v8" else "-amd64")) % "16.6.0" % Test)
 libraryDependencies ++= Seq("com.nimbusds" % "nimbus-jose-jwt" % "10.11.1", "org.mindrot" % "jbcrypt" % "0.4")
@@ -24,3 +24,19 @@ libraryDependencies ++= Seq(
   "io.prometheus" % "simpleclient_hotspot" % "0.16.0",
   "io.prometheus" % "simpleclient_common" % "0.16.0",
   "io.opentelemetry" % "opentelemetry-api" % "1.46.0")
+Test / javaOptions += "-Dapi.version=1.44"
+
+// Align Jackson modules together for Scala module binary compatibility.
+val jacksonVersion = "2.18.13"
+dependencyOverrides ++= Seq(
+  "com.fasterxml.jackson.core" % "jackson-annotations" % jacksonVersion,
+  "com.fasterxml.jackson.core" % "jackson-core" % jacksonVersion,
+  "com.fasterxml.jackson.core" % "jackson-databind" % jacksonVersion,
+  "com.fasterxml.jackson.dataformat" % "jackson-dataformat-cbor" % jacksonVersion,
+  "com.fasterxml.jackson.datatype" % "jackson-datatype-jdk8" % jacksonVersion,
+  "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % jacksonVersion,
+  "com.fasterxml.jackson.module" % "jackson-module-parameter-names" % jacksonVersion,
+  "com.fasterxml.jackson.module" %% "jackson-module-scala" % jacksonVersion,
+  "com.google.guava" % "guava" % "33.7.2-jre")
+excludeDependencies += ExclusionRule("org.lz4", "lz4-java")
+libraryDependencies += "at.yawk.lz4" % "lz4-java" % "1.16.0"

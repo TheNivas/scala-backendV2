@@ -21,9 +21,57 @@ services:
     volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
     environment:
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?required}
+      KC_HOSTNAME: http://localhost:8080
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?required}
     ports: ["127.0.0.1:8080:8080"]
+  migrate:
+    build: .
+    profiles: [platform]
+    command: [migrate]
+    healthcheck: {disable: true}
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment: &runtime
+      CONFIG_RESOURCE: compose.conf
+      DATABASE_URL: jdbc:postgresql://postgres:5432/platform?connectTimeout=3&socketTimeout=10
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      REDIS_URI: redis://redis:6379
+      PLAY_SECRET_KEY: ${PLAY_SECRET_KEY:?required}
+      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?required}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?required}
+      METRICS_TOKEN: ${METRICS_TOKEN:?required}
+  app:
+    build: .
+    profiles: [platform]
+    environment: *runtime
+    ports: ["127.0.0.1:9000:9000"]
+    stop_grace_period: 60s
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_started}
+      keycloak: {condition: service_started}
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    profiles: [platform]
+    volumes: ["./infra/prometheus:/etc/prometheus:ro","metrics:/prometheus"]
+    secrets: [metrics_token]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:11.5.2
+    profiles: [platform]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?required}
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - dashboards:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
 volumes:
   pg:
   cache:
+  metrics:
+  dashboards:
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN
