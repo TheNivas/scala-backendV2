@@ -40,3 +40,9 @@ dependencyOverrides ++= Seq(
   "com.google.guava" % "guava" % "33.7.2-jre")
 excludeDependencies += ExclusionRule("org.lz4", "lz4-java")
 libraryDependencies += "at.yawk.lz4" % "lz4-java" % "1.16.0"
+
+// Native Packager also discovers untracked README variants in the working tree.
+Universal / mappings ~= (_.filterNot { case (file, _) =>
+  file.getName == "README.recovered.md" || file.getName.startsWith(".env") ||
+    file.getName.endsWith(".pem") || file.getName.endsWith(".key")
+})

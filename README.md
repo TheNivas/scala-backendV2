@@ -93,3 +93,5 @@ See [security-related dependency changes](docs/adr/002-image-dependencies.md) fo
 
 ## Local validation
 The Docker-enabled suite passed 11 tests with 67.00% statement and 48.82% branch coverage. The final application image passed the local Compose smoke scenario. The image scan covered HIGH and CRITICAL Ubuntu and Java findings. See docs/validation-report.md for commands, load samples, limitations and deployment checks.
+
+The Play distribution ZIP is separate from the source ZIP. Native Packager excludes local historical documentation, environment and key files. Verify archive entries before release.

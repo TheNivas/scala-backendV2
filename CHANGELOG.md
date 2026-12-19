@@ -12,3 +12,4 @@
 - M11 See docs/operations/telemetry.md for Prometheus, Grafana and OpenTelemetry agent setup.
 - M12 GitHub Actions validates main, pull requests and version tags. See docs/architecture/ci.md for the offline release process.
 - M13 added non-root packaging, migration entry point, full local Compose, Kubernetes examples, OpenAPI contracts and rendered diagrams. Fixed CSRF handling for bearer routes and launcher permissions during end-to-end validation.
+- Release review excluded the historical README and environment or key files from Universal packaging.

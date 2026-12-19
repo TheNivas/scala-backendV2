@@ -73,3 +73,5 @@ Multi-stage non-root Dockerfile, minimal runtime, configurable JVM memory, healt
 - M13 uses the sibling full commit record to avoid a self-referential Git hash. No remote publication or cluster deployment was performed.
 
 Final image dependency remediation and repeat verification passed on the local arm64 host. See docs/adr/002-image-dependencies.md. GitHub runner and real cluster gates remain open.
+
+M13 e066ae9. Release packaging follow-up recorded separately as FINAL to retain the original milestone checkpoints.

@@ -29,3 +29,5 @@ M12 — Workflow YAML parsed. Local scalafmtCheckAll, compile, Test:compile, 9 t
 Read docs/validation-report.md for current evidence. Earlier entries above describe checkpoint-time limitations. Validate against fresh temporary services. Use the Docker context socket, CONTAINERS=true and a Redis 7 executable. Keep production secrets and unredacted logs out of test artifacts. Check scripts/smoke.py only against isolated disposable deployments. Source archives exclude README.recovered.md. Each sibling platform-artifacts record has a matching ZIP, bundle and full commit ID.
 
 M13 includes an ADR on dependency security overrides. The full test run requires containers and local native postgres test binaries, plus REDIS_SERVER on this host. Check the final report and remaining limitations before changing the release status. Preserve the external checkpoint directory.
+
+Before exporting a distribution inspect unzip -Z1 target/universal/*.zip. Native Packager can include ignored root README variants. Keep the Universal mapping exclusion and verify both stage and dist.
