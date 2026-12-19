@@ -9,7 +9,7 @@ compile, Test:compile and test passed with 3 tests including real PostgreSQL 16.
 Implement UUID user model, typed repository contracts, Slick tables/DAO, HikariCP, reversible Evolutions, normalized email and unique index, UTC timestamps, transactions, pagination, foreign keys and readiness SELECT 1. Migrations controlled once per deployment, not every replica. Test against real PostgreSQL, not H2.
 
 ## M03 — API authentication
-Pending
+compile, Test:compile and test passed, 4 tests including API lifecycle, JWT time and signature checks and concurrent refresh reuse. Full claim matrix pending.
 Registration/login/refresh/logout/me endpoints under consistent API version. BCrypt on dedicated dispatcher; validate password length and input. Short-lived JWT access tokens with explicit algorithm, issuer, audience, subject, exp, nbf and token type validation. Secure configurable signing keys; document rotation. Opaque random refresh tokens stored hashed, expiration, transactional rotation, single-use, token family reuse detection and revocation. Concurrent refresh must be safe; revocation must commit even when response is an error. Distinguish service accounts/client credentials from first-party user login. Never log tokens/passwords. Test invalid claims, races, reuse and revocation.
 
 ## M04 — Browser OIDC
@@ -53,3 +53,5 @@ Pending
 Multi-stage non-root Dockerfile, minimal runtime, configurable JVM memory, health checks and graceful shutdown. Compose application/PostgreSQL/Redis/Keycloak/Prometheus/Grafana/optional OTel collector. Persistent volumes, restricted ports, secrets, migration job, backup/restore. Stop claiming jobs during shutdown; finish or safely relinquish leases. Kubernetes example Deployment/Service/ConfigMap/Secret refs/probes/resources/HPA/PDB/NetworkPolicy/migration Job; do not claim tested unless tested.
 
 Previous checkpoint 1a260cb. M02 recorded in sibling .commit file.
+
+Previous checkpoint c9df80c. M03 recorded in sibling .commit file.

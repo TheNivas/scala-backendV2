@@ -10,3 +10,31 @@ paths:
       responses:
         '200': {description: Ready for traffic}
         '503': {description: Dependency unavailable}
+  /api/v1/auth/register:
+    post:
+      responses:
+        '200': {description: Account created and token pair issued}
+        '409': {description: Email already registered}
+  /api/v1/auth/login:
+    post:
+      responses:
+        '200': {description: Token pair issued}
+        '401': {description: Authentication failed}
+  /api/v1/auth/refresh:
+    post:
+      responses:
+        '200': {description: Token pair rotated}
+        '401': {description: Invalid or reused token}
+  /api/v1/auth/logout:
+    post:
+      responses:
+        '204': {description: Revocation processed}
+  /api/v1/me:
+    get:
+      security: [{bearer: []}]
+      responses:
+        '200': {description: Account identity}
+        '401': {description: Invalid access token}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}

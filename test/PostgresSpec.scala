@@ -11,6 +11,7 @@ class PostgresSpec extends AnyFunSuite {
     val pg = EmbeddedPostgres.builder().start()
     try {
       val app = new GuiceApplicationBuilder().configure(
+        "jwt.key" -> java.util.Base64.getEncoder.encodeToString(services.Opaque.fresh().getBytes("UTF-8")),
         "slick.dbs.default.db.url" -> pg.getJdbcUrl("postgres", "postgres"),
         "play.evolutions.enabled" -> true).build()
       running(app) {
@@ -22,6 +23,32 @@ class PostgresSpec extends AnyFunSuite {
         assert(await(dao.create(u.copy(id = UUID.randomUUID(), email = "a@example.org"))) == Left(DuplicateEmail))
         assert(await(dao.byEmail(u.email)).exists(_.id == u.id))
         assert(await(dao.page(0, 10)).size == 1)
+        val store = app.injector.instanceOf[repositories.Refresh]
+        await(store.start(u.id,"original"))
+        val a = store.consume("original",Some("a"))
+        val b = store.consume("original",Some("b"))
+        assert(List(await(a),await(b)).flatten == List(u.id))
+        assert(await(store.consume("a",Some("c"))).isEmpty)
+        assert(await(store.consume("b",Some("d"))).isEmpty)
+        import play.api.libs.json.Json
+        import play.api.test.FakeRequest
+        val credentials = Json.obj("email" -> "b@example.org","displayName" -> "B","password" -> services.Opaque.fresh())
+        def post(endpoint: String, data: play.api.libs.json.JsValue) =
+          route(app, FakeRequest(POST, "/api/v1/auth/" + endpoint).withHeaders("Host" -> "localhost")
+            .withJsonBody(data)).getOrElse(fail(endpoint))
+        assert(status(post("register",credentials)) == OK)
+        val login = post("login",credentials)
+        assert(status(login) == OK)
+        val body = contentAsJson(login)
+        val bearer = "Bearer " + (body \ "accessToken").as[String]
+        assert(route(app,FakeRequest(GET,"/api/v1/me").withHeaders("Host" -> "localhost",
+          "Authorization" -> bearer)).exists(status(_) == OK))
+        val refresh = Json.obj("refreshToken" -> (body \ "refreshToken").as[String])
+        val rotated = post("refresh", refresh)
+        assert(status(rotated) == OK)
+        val replacement = Json.obj("refreshToken" -> (contentAsJson(rotated) \ "refreshToken").as[String])
+        assert(status(post("logout",replacement)) == NO_CONTENT)
+        assert(status(post("refresh",replacement)) == UNAUTHORIZED)
       }
     } finally pg.close()
   }

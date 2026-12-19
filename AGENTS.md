@@ -4,3 +4,5 @@ Read IMPLEMENTATION_PLAN.md and README.recovered.md before making changes. The r
 Resume from git log and docs/milestones.md. If README.recovered.md is absent in an export, consult docs/repository-audit.md and IMPLEMENTATION_PLAN.md. Export reviewed commits with scripts/snapshot.sh MNN after each milestone.
 
 M02 — compile, Test:compile and test passed with 3 tests including real PostgreSQL 16.6 via Zonky. Down migration untested.
+
+M03 — compile, Test:compile and test passed, 4 tests including API lifecycle, JWT time and signature checks and concurrent refresh reuse. Full claim matrix pending.

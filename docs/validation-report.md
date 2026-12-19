@@ -2,3 +2,5 @@
 M01 on Azul Java 21.0.13.1 via Scala CLI cache and sbt launcher 1.10.7. compile, Test/compile, test (2 passed), evicted and standalone Compose 5.8.1 config --quiet passed. Docker CLI and socket absent, no containers started.
 
 M02 — compile, Test:compile and test passed with 3 tests including real PostgreSQL 16.6 via Zonky. Down migration untested.
+
+M03 — compile, Test:compile and test passed, 4 tests including API lifecycle, JWT time and signature checks and concurrent refresh reuse. Full claim matrix pending.

@@ -1,2 +1,7 @@
 GET /health controllers.Health.live
 GET /ready controllers.Health.ready
+POST /api/v1/auth/register controllers.Api.register
+POST /api/v1/auth/login controllers.Api.login
+POST /api/v1/auth/refresh controllers.Api.refresh
+POST /api/v1/auth/logout controllers.Api.logout
+GET /api/v1/me controllers.Api.me
