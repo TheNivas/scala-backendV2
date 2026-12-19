@@ -3,6 +3,7 @@ import repositories.UserDao
 
 class Module extends AbstractModule {
   override def configure(): Unit = {
+    bind(classOf[services.Runner]).asEagerSingleton()
     bind(classOf[repositories.Sessions]).to(classOf[repositories.SessionDao])
     bind(classOf[repositories.Refresh]).to(classOf[repositories.RefreshDao])
     bind(classOf[domain.Users]).to(classOf[UserDao])

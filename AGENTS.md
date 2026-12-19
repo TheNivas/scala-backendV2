@@ -14,3 +14,5 @@ M05 — compile, Test:compile and 4 tests passed including default grants and de
 M06 — compile, Test:compile and 5 tests passed including 20 concurrent calls and outage on locally compiled Redis 7.4.2. Refill and expiry tests pending.
 
 M07 — compile, Test:compile and 6 tests passed including Akka TestKit resume. Stop and restart tests pending.
+
+M08 — compile, Test:compile and 6 tests passed including 100000-row import and export, claim race, cancellation, idempotency and stale finalization. Crash recovery and load profiling pending.

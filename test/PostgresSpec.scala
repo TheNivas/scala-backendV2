@@ -12,6 +12,7 @@ class PostgresSpec extends AnyFunSuite {
     try {
       val app = new GuiceApplicationBuilder().configure(
         "play.filters.disabled" -> Seq("controllers.Throttle"),
+        "jobs.enabled" -> false,
         "jwt.key" -> java.util.Base64.getEncoder.encodeToString(services.Opaque.fresh().getBytes("UTF-8")),
         "slick.dbs.default.db.url" -> pg.getJdbcUrl("postgres", "postgres"),
         "play.evolutions.enabled" -> true).build()
@@ -25,6 +26,35 @@ class PostgresSpec extends AnyFunSuite {
         assert(await(dao.byEmail(u.email)).exists(_.id == u.id))
         assert(await(dao.page(0, 10)).size == 1)
         val store = app.injector.instanceOf[repositories.Refresh]
+        val jobs = app.injector.instanceOf[repositories.JobsDao]
+        val owner = u.id.toString
+        val ref = UUID.randomUUID().toString
+        val job = await(jobs.enqueue(owner,"IMPORT",ref,"key")).getOrElse(fail())
+        assert(await(jobs.enqueue(owner,"IMPORT",ref,"key")).contains(job))
+        val claims = List(jobs.claim(),jobs.claim()).map(f => await(f)).flatten
+        assert(claims.size == 1)
+        val lease = claims.head
+        assert(await(jobs.change(UUID.randomUUID().toString,false,job,false)) == 0)
+        await(jobs.write(lease,0,Vector("a" -> "v")))
+        await(jobs.write(lease,0,Vector("a" -> "v")))
+        assert(await(jobs.rows(job,0)).size == 1)
+        assert(await(jobs.change(owner,false,job,false)) == 1)
+        assert(await(jobs.finish(lease,true)) == 0)
+        assert(await(jobs.list(owner,false,None,0,5)).head.state == "CANCELLED")
+        val runner = app.injector.instanceOf[services.Runner]
+        val input = UUID.randomUUID().toString
+        val bytes = ("item,42\n"*5000).getBytes("UTF-8")
+        (0 until 20).foreach(n => await(jobs.chunk(input,n.toLong,bytes)))
+        val imported = await(jobs.enqueue(owner,"IMPORT",input,"big")).getOrElse(fail())
+        import scala.concurrent.duration._
+        def runJob(id:String):Unit = {
+          scala.concurrent.Await.result(runner.poll(),90.seconds)
+          val result = await(jobs.list(owner,false,Some(id),0,1)).head
+          assert(result.state == "COMPLETED" && result.processed == 100000)
+        }
+        runJob(imported)
+        runJob(await(jobs.enqueue(owner,"EXPORT",imported,"out")).getOrElse(fail()))
+        assert(domain.Jobs.csv("k","=1").startsWith("k,'="))
         val roles = app.injector.instanceOf[repositories.Roles]
         assert(await(roles.grants(u.id)) == Set("profile.read","jobs.own"))
         assert(!await(roles.change(u.id,u.id,"admin",true)))

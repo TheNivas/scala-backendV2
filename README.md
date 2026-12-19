@@ -35,3 +35,14 @@ Redis 7 is required for API traffic. Set REDIS_URI for the application and REDIS
 
 ## M07
 Four supervised workers validate restricted CSV records. Bounded mailboxes drop overflow, callers time out after three seconds. Resume invalid input, restart unexpected exceptions, replace stopped children. Failed messages are never automatically replayed.
+
+Submit UTF-8 CSV without headers or quoting. Each line has an alphanumeric or underscore key up to 64 characters, a comma and a value up to 512 characters. Upload limit is 32 MiB. Use a new key per logical request.
+
+```sh
+curl -i -H "Authorization: Bearer $ACCESS" -H "Idempotency-Key: $KEY" -H 'Content-Type: text/csv' --data-binary @input.csv http://localhost:9000/api/v1/jobs
+```
+
+Poll Location or append /progress or /errors. POST /cancel or /retry to change state. Submit an export by POSTing with ?source=COMPLETED_IMPORT_UUID and a fresh key. Append /download to the completed export URL. Operators manage all jobs and auditors read all jobs. See [state diagram](docs/architecture/jobs.md).
+
+## M08
+PostgreSQL owns jobs, upload chunks and processed rows. Akka Streams batches at most 500 rows per transaction. At-least-once recovery uses fenced writes.
