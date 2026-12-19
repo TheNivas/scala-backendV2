@@ -22,3 +22,5 @@ M09 — compile, Test:compile and 7 tests passed including closed, open, half-op
 M10 — Formatting, compile and Test:compile passed. 8 tests passed including lease recovery, 1 Docker suite canceled. Coverage reported separately. Load run pending.
 
 M11 — compile, Test:compile, 9 tests passed including metrics authorization. Docker suite canceled. Live trace export, DB pool metrics and dashboard validation pending.
+
+M12 — Workflow YAML parsed. Local scalafmtCheckAll, compile, Test:compile, 9 tests and dist passed. 1 Docker cancellation. GitHub runner and Trivy scans unverified.

@@ -10,3 +10,4 @@
 - M09 See docs/architecture/resilience.md for breaker thresholds, retries and timeout behavior.
 - M10 See docs/operations/testing.md for integration, coverage and load commands.
 - M11 See docs/operations/telemetry.md for Prometheus, Grafana and OpenTelemetry agent setup.
+- M12 GitHub Actions validates main, pull requests and version tags. See docs/architecture/ci.md for the offline release process.

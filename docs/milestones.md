@@ -45,7 +45,7 @@ compile, Test:compile, 9 tests passed including metrics authorization. Docker su
 Structured logs with request/trace/job IDs, safe error info and duration. Prometheus metrics for HTTP latency/errors, auth failures, Redis, DB pool, actors, job backlog/duration/records, circuit breakers, JVM. Avoid high-cardinality labels (IDs/raw URLs). Grafana provisioned dashboards, alert rules, OpenTelemetry tracing, protected metrics. Troubleshooting runbooks.
 
 ## M12 — CI/CD
-Pending
+Workflow YAML parsed. Local scalafmtCheckAll, compile, Test:compile, 9 tests and dist passed. 1 Docker cancellation. GitHub runner and Trivy scans unverified.
 GitHub Actions PR/push CI: pinned actions, minimal permissions, Java/sbt cache, formatting/static analysis, compile, unit/integration tests, coverage, package, Docker build. Security scanning for secrets/dependencies/images, SBOM, documented exceptions. Tag releases with immutable image tags and provenance; GHCR optional only with authorization. No fake deployments.
 
 ## M13 — Deployment
@@ -71,3 +71,5 @@ Previous checkpoint d8bda66. M09 recorded in sibling .commit file.
 Previous checkpoint b01d683. M10 recorded in sibling .commit file.
 
 Previous checkpoint 71dc675. M11 recorded in sibling .commit file.
+
+Previous checkpoint a6be257. M12 recorded in sibling .commit file.
