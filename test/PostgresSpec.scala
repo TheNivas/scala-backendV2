@@ -11,6 +11,7 @@ class PostgresSpec extends AnyFunSuite {
     val pg = EmbeddedPostgres.builder().start()
     try {
       val app = new GuiceApplicationBuilder().configure(
+        "play.filters.disabled" -> Seq("controllers.Throttle"),
         "jwt.key" -> java.util.Base64.getEncoder.encodeToString(services.Opaque.fresh().getBytes("UTF-8")),
         "slick.dbs.default.db.url" -> pg.getJdbcUrl("postgres", "postgres"),
         "play.evolutions.enabled" -> true).build()

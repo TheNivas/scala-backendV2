@@ -15,3 +15,4 @@ libraryDependencies ++= Seq(
   "io.zonky.test" % "embedded-postgres" % "2.1.0" % Test excludeAll ExclusionRule(organization = "io.zonky.test.postgres"),
   "io.zonky.test.postgres" % ("embedded-postgres-binaries-" + (if (sys.props("os.name").startsWith("Mac")) "darwin" else "linux") + (if (sys.props("os.arch") == "aarch64") "-arm64v8" else "-amd64")) % "16.6.0" % Test)
 libraryDependencies ++= Seq("com.nimbusds" % "nimbus-jose-jwt" % "10.11.1", "org.mindrot" % "jbcrypt" % "0.4")
+libraryDependencies += "redis.clients" % "jedis" % "5.2.0"

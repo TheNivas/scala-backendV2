@@ -21,7 +21,7 @@ compile, Test:compile and 4 tests passed including default grants and denied pro
 Users, roles, permissions, user_roles, role_permissions; user/admin/operator/auditor roles. Permission-based deny-by-default authorization, ownership checks, audited role administration, secure admin bootstrap. Prevent privilege escalation and IDOR. CORS, allowed hosts/origins, CSRF, request limits, security headers, trusted proxy configuration. Test access matrix and escalation.
 
 ## M06 — Redis rate limiting
-Pending
+compile, Test:compile and 5 tests passed including 20 concurrent calls and outage on locally compiled Redis 7.4.2. Refill and expiry tests pending.
 Atomic Lua token bucket using Redis time, capacity/refill/cost/TTL configurable. IP limits before anonymous auth, identity/client limits after authentication, endpoint-specific policies. 429 and Retry-After; fail closed for sensitive endpoints, document other policies. No unbounded local fallback. Test concurrency, refill, expiry, outage, multiple instances.
 
 ## M07 — Akka actors
@@ -59,3 +59,5 @@ Previous checkpoint c9df80c. M03 recorded in sibling .commit file.
 Previous checkpoint 2d6f517. M04 recorded in sibling .commit file.
 
 Previous checkpoint 074ee2d. M05 recorded in sibling .commit file.
+
+Previous checkpoint bc9466b. M06 recorded in sibling .commit file.
