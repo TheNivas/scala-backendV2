@@ -23,9 +23,9 @@ jobs:
           cache: sbt
       - uses: sbt/setup-sbt@beacdfe1943306088b34acbf9626a3f7b5da9011
       - run: python3 scripts/route-contracts.py --check
-      - run: sbt -batch clean scalafmtCheckAll compile Test/compile test evicted
-      - run: sbt -batch clean coverage test coverageReport
-      - run: sbt -batch clean dist
+      - run: bash scripts/ci-sbt.sh clean scalafmtCheckAll compile Test/compile test evicted
+      - run: bash scripts/ci-sbt.sh clean coverage test coverageReport
+      - run: bash scripts/ci-sbt.sh clean dist
       - name: Check secrets, configuration and dependencies
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
@@ -58,3 +58,14 @@ jobs:
             target/universal/*.zip
             platform.tar
             SHA256SUMS
+      - name: Filter platform logs after a failure
+        if: failure()
+        run: python3 scripts/ci-diagnostics.py
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: failure-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/failure-diagnostics/*.log
+          if-no-files-found: ignore
+          retention-days: 3

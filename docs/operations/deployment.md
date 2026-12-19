@@ -23,3 +23,9 @@ Drain older cleanup workers before evolution 7. Deploy the API and job workers w
 ## Device session rollout
 
 Before switching traffic, compare current role assignments and role_permissions with the static catalog in app/domain/Role.scala. Reconcile local exceptions explicitly. Drain older replicas and sign API users in again. Use identical MAX_DEVICES and Redis endpoint settings across replicas. Session keys contain identifiers only. Protect them as authentication state. A lost Redis primary or restored historical snapshot requires invalidation and reauthentication. Avoid restoring stale device hashes. Provision LOG_DIR as a private writable directory, especially with a read-only root filesystem.
+
+## Read-only containers
+
+The migration Job and API Deployment use UID and GID 10001, the runtime default seccomp profile, dropped capabilities and read-only root filesystems. Each pod has a writable, disk-backed emptyDir at /tmp. The migration gets 128 MiB and the API gets 2 GiB for temporary uploads, JVM files and rolling logs. Keep LOG_DIR under /tmp or mount another writable volume. Budget node ephemeral storage for concurrent requests and log rotation. Forward logs before pod replacement.
+
+To check the manifests without starting Kubernetes, run `trivy config --severity HIGH,CRITICAL --exit-code 1 infra/k8s`. Run the separate image scan against the actual deployment image as well.
