@@ -1,0 +1,2 @@
+GET /health controllers.Health.live
+GET /ready controllers.Health.ready

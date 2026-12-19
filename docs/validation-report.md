@@ -1,0 +1,2 @@
+# Validation report
+M01 on Azul Java 21.0.13.1 via Scala CLI cache and sbt launcher 1.10.7. compile, Test/compile, test (2 passed), evicted and standalone Compose 5.8.1 config --quiet passed. Docker CLI and socket absent, no containers started.

@@ -1,0 +1,2 @@
+# Reconstruction audit
+macOS arm64. Initial ls showed AGENTS.md, IMPLEMENTATION_PLAN.md and two identical READMEs. git status/log failed outside a repository. Initialized main without a remote. Recovered evidence remains local because of sample passwords. Java 11.0.33.1, Homebrew and Scala CLI present. sbt and Docker absent. Sandboxed curl failed DNS. Approved Maven Central download supplied sbt-launch 1.10.7.
