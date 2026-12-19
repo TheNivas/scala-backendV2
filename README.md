@@ -1,4 +1,6 @@
 # Scala backend platform
+[Local setup, testing and multi-session walkthrough](howto.md)
+
 All thirteen milestones have source checkpoints. Acceptance remains partial. See [acceptance tracker](docs/milestones.md) and [validation](docs/validation-report.md). Keep development services on loopback.
 
 ![System architecture](docs/images/platform-1.svg)
