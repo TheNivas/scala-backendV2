@@ -10,3 +10,5 @@ M04 — compile, Test:compile, 4 tests and Compose config passed. State binding,
 M05 — compile, Test:compile and 4 tests passed including default grants and denied promotion. Full role matrix and field errors pending.
 
 M06 — compile, Test:compile and 5 tests passed including 20 concurrent calls and outage on locally compiled Redis 7.4.2. Refill and expiry tests pending.
+
+M07 — compile, Test:compile and 6 tests passed including Akka TestKit resume. Stop and restart tests pending.

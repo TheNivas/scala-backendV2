@@ -32,3 +32,6 @@ Bootstrap one independently verified account via scripts/bootstrap.sql as databa
 
 ## M06
 Redis 7 is required for API traffic. Set REDIS_URI for the application and REDIS_SERVER to a local redis-server executable for tests. Auth uses IP buckets and API traffic uses verified subject or IP. Both fail closed. Tune limits in application.conf.
+
+## M07
+Four supervised workers validate restricted CSV records. Bounded mailboxes drop overflow, callers time out after three seconds. Resume invalid input, restart unexpected exceptions, replace stopped children. Failed messages are never automatically replayed.

@@ -25,7 +25,7 @@ compile, Test:compile and 5 tests passed including 20 concurrent calls and outag
 Atomic Lua token bucket using Redis time, capacity/refill/cost/TTL configurable. IP limits before anonymous auth, identity/client limits after authentication, endpoint-specific policies. 429 and Retry-After; fail closed for sensitive endpoints, document other policies. No unbounded local fallback. Test concurrency, refill, expiry, outage, multiple instances.
 
 ## M07 — Akka actors
-Pending
+compile, Test:compile and 6 tests passed including Akka TestKit resume. Stop and restart tests pending.
 Supervised worker pool, immutable protocol, round-robin routing, bounded mailbox/concurrency, one-for-one supervision, restart/resume/stop semantics, DeathWatch, ask timeout, safe pipeTo callbacks, graceful shutdown. Replaceable WorkHandler with meaningful sample. Actor restart does not replay failed message; application retry separate. Test with Akka TestKit.
 
 ## M08 — Durable Akka Streams jobs
@@ -61,3 +61,5 @@ Previous checkpoint 2d6f517. M04 recorded in sibling .commit file.
 Previous checkpoint 074ee2d. M05 recorded in sibling .commit file.
 
 Previous checkpoint bc9466b. M06 recorded in sibling .commit file.
+
+Previous checkpoint 32a23d0. M07 recorded in sibling .commit file.
