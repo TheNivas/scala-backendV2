@@ -16,6 +16,15 @@ spec:
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: scratch
+          emptyDir: {sizeLimit: 128Mi}
       containers:
         - name: migrate
           image: registry.example.invalid/platform:replace-with-commit
@@ -23,7 +32,12 @@ spec:
           envFrom:
             - configMapRef: {name: platform}
             - secretRef: {name: platform-migration}
-          securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: scratch, mountPath: /tmp}
           resources: {requests: {cpu: 250m, memory: 512Mi}, limits: {cpu: "1", memory: 1Gi}}
 ---
 apiVersion: apps/v1
@@ -37,12 +51,25 @@ spec:
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 60
-      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: scratch
+          emptyDir: {sizeLimit: 2Gi}
       containers:
         - name: platform
           image: registry.example.invalid/platform:replace-with-commit
           ports: [{containerPort: 9000}]
-          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: scratch, mountPath: /tmp}
           envFrom:
             - configMapRef: {name: platform}
             - secretRef: {name: platform-runtime}

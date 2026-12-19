@@ -76,3 +76,11 @@ The initial presign test exposed Play CSRF rejection for bearer-authenticated PO
 - Homebrew OpenJDK 25.0.5.1 on macOS ARM64. Verified java, javac, the Scala launcher and sbt 1.10.7. Clean compilation, Test/compile, test, scalafmtCheckAll, stage and dist passed. All 18 tests passed with zero canceled. The ZIP passed integrity checks and included only the public README variant.
 - Built both Docker stages and ran the isolated platform profile with Kubernetes disabled. Verified Temurin 25.0.5.1 in the running application container. Migration and scripts/smoke.py passed. Removed the disposable stack and stopped Colima.
 - GitHub Actions configuration now selects 25. No hosted workflow or new coverage run was executed for this migration. Java 27 remains installed separately.
+
+## Trivy configuration regression
+
+[Platform run 50480670624](https://github.com/TheNivas/scala-backendV2/actions/runs/50480670624) failed at the filesystem check on 6625048. Local Trivy 0.77.0 reproduced two KSV-0014 findings and one KSV-0118 in the original Kubernetes template. The revised template passed trivy config and the repository filesystem scan with secret, misconfig and vuln scanners at HIGH,CRITICAL and exit code 1 on findings. No ignore rules or threshold changes were used.
+
+An isolated Colima Compose override applied read-only roots, UID/GID 10001, dropped capabilities, no-new-privileges and writable /tmp to both processes. Docker inspection confirmed the migration exited 0 and the API ran as expected. The HTTP smoke suite passed. Kubernetes remained disabled. The actual cluster and a hosted rerun remain unverified.
+
+Trivy image scanning of the local ARM64 build also exited 0 at HIGH,CRITICAL. The Ubuntu 22.04 and JAR result sets both reported zero findings at those severities.
